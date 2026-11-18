@@ -1,6 +1,18 @@
 # Terapeuta AI - Piattaforma di Supporto Emotivo Multimodale
 
-Applicazione full-stack per il supporto al benessere psicologico che unisce modelli di machine learning comportamentali, analisi testuale delle emozioni e modelli linguistici avanzati (LLM) con routing intelligente.
+Applicazione full-stack per il supporto al benessere psicologico che unisce modelli di machine learning comportamentali, analisi testuale delle emozioni e modelli linguistici avanzati (LLM) con routing intelligente e guardrail clinici di sicurezza.
+
+[![Live Demo](https://img.shields.io/badge/Demo%20Live-progetto--terapeuta.vercel.app-brightgreen?style=for-the-badge&logo=vercel)](https://progetto-terapeuta.vercel.app)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI%20%2B%20Docker-blue?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB?style=for-the-badge&logo=react)](https://react.dev)
+
+---
+
+## 🌟 Prova Subito la Demo Online
+👉 **[Accedi alla Web App Live](https://progetto-terapeuta.vercel.app)**
+1. Clicca sul pulsante **"Compila con Account Demo Recruiter"**.
+2. Clicca su **"Accedi"** per entrare direttamente nello spazio di ascolto.
+3. *(Nota tecnica: Essendo ospitato su tier cloud gratuito, il backend potrebbe richiedere ~30 secondi per il risveglio iniziale al primo accesso).*
 
 ---
 
@@ -60,6 +72,9 @@ Il database include già un account dimostrativo con sessioni storiche e metrich
 3. **Router Dual-Model**:
    - **Modal GPU**: Modello Llama 3.1 8B fine-tuned con Unsloth e LoRA, quantizzato in formato GGUF e servito in streaming.
    - **Groq LPU**: Modello Qwen 27B (`qwen/qwen3.8-27b`) per risposte ad altissima velocità e disponibilità continua.
+4. **Guardrail di Sicurezza e Delimitazione del Dominio**:
+   - **Rilevamento Crisi Acute**: Intercettazione automatica di intenti autolesivi o di emergenza con deviazione immediata verso i contatti di soccorso (112 e Telefono Amico).
+   - **Domain Boundaries**: Rifiuto empatico e professionale delle richieste off-topic (botanica, codice, nozionismo enciclopedico) per preservare l'integrità e l'autorevolezza del ruolo terapeutico.
 
 ---
 
