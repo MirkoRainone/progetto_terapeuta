@@ -1,0 +1,45 @@
+{
+  "add_cross_attention": false,
+  "architectures": [
+    "BertForSequenceClassification"
+  ],
+  "attention_probs_dropout_prob": 0.1,
+  "bos_token_id": null,
+  "classifier_dropout": null,
+  "dtype": "float32",
+  "eos_token_id": null,
+  "hidden_act": "gelu",
+  "hidden_dropout_prob": 0.1,
+  "hidden_size": 768,
+  "id2label": {
+    "0": "Affetto/Connessione",
+    "1": "Ansia/Paura",
+    "2": "Serenit\u00e0/Fiducia",
+    "3": "Rabbia/Frustrazione",
+    "4": "Tristezza/Sconforto",
+    "5": "Vergogna/Senso di Colpa"
+  },
+  "initializer_range": 0.02,
+  "intermediate_size": 3072,
+  "is_decoder": false,
+  "label2id": {
+    "Affetto/Connessione": 0,
+    "Ansia/Paura": 1,
+    "Rabbia/Frustrazione": 3,
+    "Serenit\u00e0/Fiducia": 2,
+    "Tristezza/Sconforto": 4,
+    "Vergogna/Senso di Colpa": 5
+  },
+  "layer_norm_eps": 1e-12,
+  "max_position_embeddings": 512,
+  "model_type": "bert",
+  "num_attention_heads": 12,
+  "num_hidden_layers": 12,
+  "pad_token_id": 0,
+  "problem_type": "single_label_classification",
+  "tie_word_embeddings": true,
+  "transformers_version": "5.20.2",
+  "type_vocab_size": 2,
+  "use_cache": false,
+  "vocab_size": 32102
+}
