@@ -51,3 +51,21 @@ jobs:
       - name: Verify Python Syntax
         run: |
           python -m py_compile backend/app/main.py backend/app/models.py backend/app/schemas.py backend/app/database.py
+
+  docker-security-scan:
+    name: Docker Image Security Scan (Trivy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker Image
+        run: docker build -t terapeuta-ai:scan -f backend/Dockerfile backend/
+
+      - name: Run Trivy Vulnerability Scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'terapeuta-ai:scan'
+          format: 'table'
+          exit-code: '0'
+          severity: 'CRITICAL,HIGH'

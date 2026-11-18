@@ -36,6 +36,14 @@ from collections import defaultdict
 
 from app import models, schemas
 from app.database import SessionLocal, engine, get_db
+from app.middleware.security import SecurityHeadersMiddleware
+import logging
+
+# ---------------------------------------------------------
+# LOGGING DI SICUREZZA
+# ---------------------------------------------------------
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+security_logger = logging.getLogger("security")
 
 # ---------------------------------------------------------
 # 1. CONFIGURAZIONE AMBIENTE E PATH ASSOLUTI
@@ -73,14 +81,17 @@ default_origins = [
 
 ALLOWED_ORIGINS = list(set([o for o in raw_origins if o != "*"] + default_origins))
 
+# CORS configurato per consentire solo i domini di produzione e sviluppo
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_origin_regex=r".*",
-    allow_credentials=False,
-    allow_methods=["*"],
+    allow_origins=ALLOWED_ORIGINS,  # lista costruita sopra
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
+
+# Middleware per header di sicurezza HTTP (CSP, HSTS, X-Frame-Options, etc.)
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Rate Limiter in-memory per prevenire abusi sulle API pubbliche
 _richieste_per_ip = defaultdict(list)
@@ -91,6 +102,7 @@ def verifica_rate_limit(request: Request, max_richieste: int = 25, finestra_seco
     # Rimuove le richieste fuori dalla finestra temporale
     _richieste_per_ip[client_ip] = [t for t in _richieste_per_ip[client_ip] if ora - t < finestra_secondi]
     if len(_richieste_per_ip[client_ip]) >= max_richieste:
+        security_logger.warning(f"RATE LIMIT SUPERATO | IP: {client_ip} | Richieste: {len(_richieste_per_ip[client_ip])}/{max_richieste}")
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Troppe richieste in breve tempo. Attendi prima di inviare un nuovo messaggio."
@@ -261,11 +273,14 @@ def registrazione(utente_in: schemas.UtenteRegistrazione, db: Session = Depends(
     return nuovo_utente
 
 @app.post("/login", response_model=schemas.TokenResponse)
-def login(credenziali: schemas.UtenteLogin, db: Session = Depends(get_db)):
+def login(credenziali: schemas.UtenteLogin, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
     utente = db.query(models.Utente).filter(models.Utente.email == credenziali.email).first()
     if not utente or not verifica_password(credenziali.password, utente.password_hash):
+        security_logger.warning(f"LOGIN FALLITO | IP: {client_ip} | Email: {credenziali.email}")
         raise HTTPException(status_code=400, detail="Email o password errati")
 
+    security_logger.info(f"LOGIN OK | IP: {client_ip} | Utente ID: {utente.id} | Email: {credenziali.email}")
     access_token = crea_token_accesso(data={"sub": str(utente.id)})
     return {"access_token": access_token, "token_type": "bearer"}
 

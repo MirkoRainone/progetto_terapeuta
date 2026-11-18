@@ -96,6 +96,26 @@ L’applicazione è già stata distribuita e funzionante:
 
 ---
 
+## 🔒 Sicurezza dell'Applicazione
+
+L'applicazione implementa diversi livelli di protezione:
+
+| Misura | Dettaglio |
+|--------|-----------|
+| **CORS Ristretto** | Solo i domini autorizzati (produzione Vercel + localhost di sviluppo) possono comunicare con le API. Nessun wildcard `*` in produzione. |
+| **Header HTTP di Sicurezza** | Middleware dedicato che inietta in ogni risposta: `Content-Security-Policy` (CSP), `Strict-Transport-Security` (HSTS con 1 anno di cache), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. |
+| **Rate Limiting** | Limite globale di 25 richieste/minuto per IP su tutti gli endpoint pubblici, per mitigare attacchi brute-force e DDoS. |
+| **Hashing Password** | Le password sono hashate con **bcrypt** (`passlib`) e mai salvate in chiaro. |
+| **Autenticazione JWT** | Token firmati con chiave segreta (`HS256`), scadenza configurabile (default 24h). |
+| **Logging di Sicurezza** | Ogni login riuscito, fallito e ogni superamento del rate-limit viene registrato con IP, timestamp e dettagli dell'evento. |
+| **HTTPS** | Comunicazione cifrata end-to-end fornita nativamente da Render (backend) e Vercel (frontend), con header HSTS attivo. |
+| **Guardrail Clinici** | Rilevamento automatico di intenti autolesivi con deviazione verso contatti di emergenza (112, Telefono Amico). |
+| **Domain Boundaries** | Rifiuto empatico delle richieste off-topic per preservare l'integrità del ruolo terapeutico. |
+| **Scansione Docker (CI)** | Il workflow GitHub Actions include **Trivy** per individuare vulnerabilità CRITICAL e HIGH nell'immagine Docker ad ogni push. |
+| **Gestione Segreti** | Variabili sensibili (`DATABASE_URL`, `GROQ_API_KEY`, `SECRET_KEY`) gestite esclusivamente tramite variabili d'ambiente del provider cloud, mai committate nel repository. |
+
+---
+
 ## ⚠️ Avvertenza Deontologica e Medica
 
 Terapeuta AI è un prototipo di ricerca accademica e sviluppo software per portfolio. **Non è un dispositivo medico** e non fornisce diagnosi né sostituisce una terapia o consulto psicologico professionale. In situazioni di emergenza sanitaria o personale, rivolgersi tempestivamente al Numero Unico di Emergenza **112** o al Telefono Amico Italia (**02 2327 2327**).
