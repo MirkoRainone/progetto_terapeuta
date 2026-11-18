@@ -80,19 +80,19 @@ Il database include già un account dimostrativo con sessioni storiche e metrich
 
 ## 🌐 Deploy in Cloud (Accessibile Pubblicamente)
 
-Per rendere l'applicazione accessibile tramite URL pubblico (es. per CV o portfolio), l'architettura è predisposta per:
+L’applicazione è già stata distribuita e funzionante:
 
-1. **Database PostgreSQL**: [Supabase](https://supabase.com) (piano gratuito)
-   - Crea un progetto e copia la connection string URI (`postgresql://postgres:...@db...supabase.co:5432/postgres`).
-2. **Backend**: [Render](https://render.com) (Web Service Docker)
-   - Collega il repo GitHub, seleziona Docker e inserisci le variabili d'ambiente:
-     - `DATABASE_URL`: URI di Supabase
-     - `MODAL_ENDPOINT_URL`: tuo endpoint GPU Modal
-     - `GROQ_API_KEY`: tua chiave API Groq
-     - `CORS_ORIGINS`: dominio del frontend (es. `https://terapeuta-ai.vercel.app`)
-3. **Frontend**: [Vercel](https://vercel.com) (Deploy React in 1 click)
-   - Collega il repository, seleziona la root folder `frontend` e imposta:
-     - `VITE_API_URL`: URL del backend su Render (es. `https://terapeuta-api.onrender.com`)
+- **Backend** su Render: https://progetto-terapeuta.onrender.com
+- **Frontend** su Vercel: https://progetto-terapeuta.vercel.app
+
+### Come usare la Web App
+
+1. Apri il link del frontend sopra in un browser.
+2. Clicca su **“Compila con Account Demo Recruiter”** o scegli **Login**.
+3. Inserisci le credenziali demo (email: `demo@terapeuta.it`, password: `Password123!`).
+4. Una volta autenticato, inizia a scrivere nella chat. Il bot risponderà con focus terapeutico e rifiuterà domande off‑topic secondo il guard‑rail di dominio.
+
+> **Nota**: il backend su Render può impiegare qualche secondo per il “wake‑up” al primo accesso; attendi il caricamento della risposta.
 
 ---
 

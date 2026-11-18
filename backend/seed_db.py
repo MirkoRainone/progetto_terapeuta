@@ -25,37 +25,32 @@ pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 def calcola_hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
-def seed_database():
+def seed_database(reset: bool = True):
     models.Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
     try:
-        # 1. Verifica se l'utente demo esiste già
-        email_demo = "demo@terapeuta.it"
-        utente_demo = db.query(models.Utente).filter(models.Utente.email == email_demo).first()
-
-        if utente_demo:
-            print(f">>> Utente demo '{email_demo}' già presente nel database (ID: {utente_demo.id}).")
-        else:
-            print(">>> Creazione utente demo...")
-            utente_demo = models.Utente(
-                nome="Mario Rossi (Demo)",
-                email=email_demo,
-                password_hash=calcola_hash_password("Password123!"),
-                eta=32,
-                genere="M",
-                note_cliniche="Paziente presenta saltuari episodi di ansia da prestazione lavorativa e sovraccarico emotivo."
-            )
-            db.add(utente_demo)
+        if reset:
+            print(">>> Reset database: eliminazione di tutti i vecchi utenti, sessioni e messaggi di test...")
+            db.query(models.Messaggio).delete()
+            db.query(models.Sessione).delete()
+            db.query(models.Utente).delete()
             db.commit()
-            db.refresh(utente_demo)
-            print(f">>> Utente demo creato con successo (ID: {utente_demo.id}).")
+            print(">>> Database ripulito con successo. Inserimento account demo...")
 
-        # 2. Verifica se ha già delle sessioni
-        sessioni_esistenti = db.query(models.Sessione).filter(models.Sessione.utente_id == utente_demo.id).count()
-        if sessioni_esistenti > 0:
-            print(f">>> L'utente demo ha già {sessioni_esistenti} sessioni. Seeding saltato per non duplicare i dati.")
-            return
+        email_demo = "demo@terapeuta.it"
+        utente_demo = models.Utente(
+            nome="Mario Rossi (Demo)",
+            email=email_demo,
+            password_hash=calcola_hash_password("Password123!"),
+            eta=32,
+            genere="M",
+            note_cliniche="Paziente presenta saltuari episodi di ansia da prestazione lavorativa e sovraccarico emotivo."
+        )
+        db.add(utente_demo)
+        db.commit()
+        db.refresh(utente_demo)
+        print(f">>> Utente demo '{email_demo}' creato con successo (ID: {utente_demo.id}).")
 
         print(">>> Inserimento sessioni storiche e messaggi clinici...")
         now = datetime.now(timezone.utc)
