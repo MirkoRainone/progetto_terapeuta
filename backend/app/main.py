@@ -59,13 +59,25 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Configurazione CORS restrittiva e compatibile con credenziali
-ALLOWED_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://localhost:8000,http://localhost:8001").split(",")
+# Configurazione CORS universale e compatibile con Vercel
+cors_env = os.getenv("CORS_ORIGINS", "")
+raw_origins = [o.strip() for o in cors_env.split(",") if o.strip()]
+
+default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://localhost:8000",
+    "https://progetto-terapeuta.vercel.app"
+]
+
+ALLOWED_ORIGINS = list(set([o for o in raw_origins if o != "*"] + default_origins))
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_origin_regex=r".*",
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
