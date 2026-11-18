@@ -1,0 +1,43 @@
+# Python / Virtual Environment
+venv/
+backend/venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Database
+*.db
+backend/terapeuta.db
+*.sqlite3
+
+# Environment & Secrets
+.env
+backend/.env
+.env.local
+.env.*.local
+
+# Heavy Machine Learning weights (avoid pushing >100MB files to GitHub)
+*.safetensors
+backend/modello_bert_classifier/model.safetensors
+*.bin
+*.pt
+*.pth
+
+# Node / Frontend
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

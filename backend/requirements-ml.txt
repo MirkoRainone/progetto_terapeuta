@@ -1,0 +1,9 @@
+torch
+transformers==4.33.0
+sentencepiece
+tokenizers
+protobuf
+scikit-learn
+joblib
+numpy
+pandas
