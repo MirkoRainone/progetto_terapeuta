@@ -85,7 +85,7 @@ class TerapeutaModel:
                 top_p=0.9,
                 repeat_penalty=1.15,
                 stop=["<|eot_id|>"],
-                max_tokens=512,
+                max_tokens=1024,
                 stream=True,
             ):
                 delta = chunk["choices"][0]["delta"].get("content")

@@ -410,7 +410,8 @@ async def chat_endpoint(
         "Sei un assistente terapeutico empatico, accogliente e professionale. "
         f"Dall'analisi dell'ultimo messaggio è emerso uno stato emotivo di: '{emozione_ita}', "
         f"mentre l'analisi comportamentale della digitazione indica: '{stato_fisico}'. "
-        "Calibra il tono della tua risposta in base a queste specifiche informazioni, mostrando ascolto attivo e validazione emotiva. Non menzionare i dati tecnici all'utente. Rispondi in italiano in modo chiaro, naturale e sintetico."
+        "Calibra il tono della tua risposta in base a queste specifiche informazioni, mostrando ascolto attivo e validazione emotiva. Non menzionare i dati tecnici all'utente. "
+        "Rispondi in italiano in modo chiaro, naturale e sintetico, assicurandoti di completare sempre tutte le frasi e i pensieri prima di terminare."
     )
 
     if in_crisi:
@@ -462,7 +463,7 @@ async def chat_endpoint(
                         "model": GROQ_MODEL,
                         "messages": groq_messages,
                         "temperature": 0.7,
-                        "max_tokens": 512,
+                        "max_tokens": 1500,
                         "stream": True
                     }
 
