@@ -3,6 +3,7 @@ uvicorn[standard]
 pydantic
 pydantic[email]
 sqlalchemy
+psycopg[binary]
 psycopg2-binary
 passlib[bcrypt]
 bcrypt==4.0.1
