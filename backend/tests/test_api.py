@@ -186,3 +186,56 @@ def test_rate_limiting():
         headers=headers_proxy,
     )
     assert res_limited.status_code == 429
+
+
+def test_logout_deletes_only_demo_chats():
+    # 1. Utente demo: le sue sessioni vengono eliminate al logout
+    client.post(
+        "/registrazione",
+        json={
+            "nome": "Mario Rossi (Demo)",
+            "email": "demo@terapeuta.it",
+            "password": "Password123!",
+        },
+    )
+    demo_login = client.post(
+        "/login",
+        json={"email": "demo@terapeuta.it", "password": "Password123!"},
+    )
+    demo_headers = {"Authorization": f"Bearer {demo_login.json()['access_token']}"}
+    res_demo_sess = client.post("/sessioni", json={"titolo": "Seduta Demo"}, headers=demo_headers)
+    assert res_demo_sess.status_code == 201
+
+    res_demo_logout = client.post("/logout", headers=demo_headers)
+    assert res_demo_logout.status_code == 200
+    assert res_demo_logout.json()["demo_cleaned"] is True
+
+    res_demo_list = client.get("/sessioni", headers=demo_headers)
+    assert res_demo_list.status_code == 200
+    assert res_demo_list.json() == []
+
+    # 2. Utente normale: le sue sessioni restano intatte al logout
+    client.post(
+        "/registrazione",
+        json={
+            "nome": "Utente Normale",
+            "email": "utente.normale@example.com",
+            "password": "PasswordSicura123!",
+        },
+    )
+    norm_login = client.post(
+        "/login",
+        json={"email": "utente.normale@example.com", "password": "PasswordSicura123!"},
+    )
+    norm_headers = {"Authorization": f"Bearer {norm_login.json()['access_token']}"}
+    res_norm_sess = client.post("/sessioni", json={"titolo": "Seduta Privata"}, headers=norm_headers)
+    assert res_norm_sess.status_code == 201
+    norm_session_id = res_norm_sess.json()["id"]
+
+    res_norm_logout = client.post("/logout", headers=norm_headers)
+    assert res_norm_logout.status_code == 200
+    assert res_norm_logout.json()["demo_cleaned"] is False
+
+    res_norm_list = client.get("/sessioni", headers=norm_headers)
+    assert res_norm_list.status_code == 200
+    assert any(s["id"] == norm_session_id for s in res_norm_list.json())

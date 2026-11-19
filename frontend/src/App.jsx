@@ -3,12 +3,26 @@ import Auth from './components/Auth';
 import ChatApp from './components/ChatApp';
 import './App.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('token'));
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
-    setToken(null);
+  const handleLogout = async () => {
+    const currentToken = token || localStorage.getItem('token');
+    try {
+      if (currentToken) {
+        await fetch(`${API_URL}/logout`, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${currentToken}` }
+        });
+      }
+    } catch (err) {
+      console.error('Errore durante il logout:', err);
+    } finally {
+      localStorage.removeItem('token');
+      setToken(null);
+    }
   };
 
   return (

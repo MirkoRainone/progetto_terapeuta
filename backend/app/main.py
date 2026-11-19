@@ -155,6 +155,28 @@ def leggi_profilo_corrente(utente_corrente: models.Utente = Depends(get_utente_c
     return utente_corrente
 
 
+DEMO_EMAIL = "demo@terapeuta.it"
+
+
+@app.post("/logout")
+def logout(
+    utente_corrente: models.Utente = Depends(get_utente_corrente),
+    db: Session = Depends(get_db),
+):
+    if utente_corrente.email and utente_corrente.email.lower() == DEMO_EMAIL:
+        db.query(models.Messaggio).filter(
+            models.Messaggio.utente_id == utente_corrente.id
+        ).delete(synchronize_session=False)
+        db.query(models.Sessione).filter(
+            models.Sessione.utente_id == utente_corrente.id
+        ).delete(synchronize_session=False)
+        db.commit()
+        security_logger.info(f"LOGOUT DEMO | Sessioni e messaggi ripuliti per {DEMO_EMAIL}")
+        return {"detail": "Logout effettuato e chat demo eliminate", "demo_cleaned": True}
+
+    return {"detail": "Logout effettuato", "demo_cleaned": False}
+
+
 # ---------------------------------------------------------
 # 4. ENDPOINT GESTIONE SESSIONI CHAT
 # ---------------------------------------------------------
