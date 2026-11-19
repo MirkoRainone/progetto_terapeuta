@@ -1,10 +1,23 @@
 :root {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --bg-gradient: linear-gradient(145deg, #eaf2ed 0%, #f5f4ef 55%, #e6f0f2 100%);
+  --surface-main: #ffffff;
+  --surface-sidebar: #f6faf7;
+  --surface-muted: #eef5f1;
+  --border-soft: #dce8e0;
+  --primary-sage: #2e6f5e;
+  --primary-sage-hover: #24584a;
+  --primary-sage-light: #e3f0eb;
+  --accent-sky: #e4f1f6;
+  --text-primary: #1e2d28;
+  --text-secondary: #5a7067;
+  --text-muted: #7f948b;
+
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color-scheme: dark;
-  background-color: #121214;
-  color: #f4f4f5;
+  color-scheme: light;
+  background: var(--bg-gradient);
+  color: var(--text-primary);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -19,14 +32,18 @@ html, body {
   margin: 0;
   padding: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
-  background-color: #121214;
+  background: var(--bg-gradient);
+  color: var(--text-primary);
+  -webkit-tap-highlight-color: transparent;
 }
 
 #root {
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   display: flex;

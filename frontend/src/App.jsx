@@ -1,17 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Auth from './components/Auth';
 import ChatApp from './components/ChatApp';
 import './App.css';
 
 export default function App() {
-  const [token, setToken] = useState(null);
-
-  useEffect(() => {
-    const savedToken = localStorage.getItem('token');
-    if (savedToken) {
-      setToken(savedToken);
-    }
-  }, []);
+  const [token, setToken] = useState(() => localStorage.getItem('token'));
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -19,16 +12,9 @@ export default function App() {
   };
 
   return (
-    <div style={{
-      height: '100vh',
-      width: '100vw',
-      display: 'flex',
-      flexDirection: 'column',
-      backgroundColor: '#121214',
-      overflow: 'hidden'
-    }}>
+    <div className="app-shell">
       {!token ? (
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+        <div className="auth-wrapper">
           <Auth onLoginSuccess={(t) => setToken(t)} />
         </div>
       ) : (
@@ -37,65 +23,64 @@ export default function App() {
           height: '100%',
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center'
+          alignItems: 'center',
+          minHeight: 0
         }}>
           {/* Header superiore */}
-          <header style={{
-            width: '100%',
-            height: '56px',
-            padding: '0 24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: '#18181b',
-            borderBottom: '1px solid #27272a',
-            boxSizing: 'border-box'
-          }}>
+          <header className="app-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span style={{ fontSize: '18px' }}>🌿</span>
-              <span style={{ fontSize: '16px', fontWeight: '600', color: '#f4f4f5' }}>
+              <span style={{
+                width: '34px',
+                height: '34px',
+                borderRadius: '50%',
+                backgroundColor: '#e3f0eb',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '17px'
+              }}>
+                🌿
+              </span>
+              <span style={{ fontSize: '16px', fontWeight: '700', color: '#1e2d28', letterSpacing: '-0.01em' }}>
                 Terapeuta AI
               </span>
-              <span style={{
-                fontSize: '11px',
-                padding: '2px 8px',
-                borderRadius: '12px',
-                backgroundColor: 'rgba(37, 99, 235, 0.2)',
-                color: '#60a5fa',
-                fontWeight: '500'
-              }}>
+              <span
+                className="header-badge"
+                style={{
+                  fontSize: '11px',
+                  padding: '3px 10px',
+                  borderRadius: '999px',
+                  backgroundColor: '#e3f0eb',
+                  color: '#2e6f5e',
+                  fontWeight: '600',
+                  border: '1px solid #cce2d8'
+                }}
+              >
                 Spazio Riservato
               </span>
             </div>
 
-            <button 
-              onClick={handleLogout} 
+            <button
+              onClick={handleLogout}
               style={{
                 padding: '7px 14px',
-                backgroundColor: '#27272a',
-                color: '#f87171',
-                border: '1px solid #3f3f46',
-                borderRadius: '6px',
+                minHeight: '36px',
+                backgroundColor: '#f6faf7',
+                color: '#8c3b3b',
+                border: '1px solid #dce8e0',
+                borderRadius: '999px',
                 cursor: 'pointer',
                 fontSize: '13px',
-                fontWeight: '500',
+                fontWeight: '600',
                 transition: 'all 0.15s'
               }}
             >
-              Disconnetti
+              Esci
             </button>
           </header>
 
           {/* Area centrale dell'applicazione */}
-          <main className="app-main" style={{
-            flex: 1,
-            width: '100%',
-            display: 'flex',
-            justifyContent: 'center',
-            padding: '16px',
-            overflow: 'hidden',
-            boxSizing: 'border-box'
-          }}>
+          <main className="app-main">
             <ChatApp token={token} onLogout={handleLogout} />
           </main>
         </div>

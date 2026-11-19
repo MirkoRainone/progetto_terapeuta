@@ -118,7 +118,7 @@ export default function ChatApp({ token, onLogout }) {
     };
 
     caricaMessaggiSessione();
-  }, [sessioneAttiva, token]);
+  }, [sessioneAttiva, token, onLogout]);
 
   // 4. Creazione di una nuova sessione
   const creaNuovaSessione = async () => {
@@ -278,13 +278,21 @@ export default function ChatApp({ token, onLogout }) {
     } catch (error) {
       console.error('Errore chat:', error);
       setMessages(prev =>
-        prev.map(m => (m.id === aiId ? { ...m, text: "Si è verificato un errore durante la risposta del terapeuta. Riprova." } : m))
+        prev.map(m => (m.id === aiId ? { ...m, text: 'Si è verificato un errore durante la risposta del terapeuta. Riprova.' } : m))
       );
     } finally {
       setIsLoading(false);
-      // Aggiorna lo stato dei crediti dopo ogni invio
       caricaCrediti();
     }
+  };
+
+  const handleQuickPrompt = (promptText) => {
+    handleSendMessage(promptText, {
+      timestamp: Date.now(),
+      typingDuration: 2.2,
+      numeroCorrezioni: 0,
+      caratteriAlSecondo: 9.5
+    });
   };
 
   return (
@@ -297,24 +305,26 @@ export default function ChatApp({ token, onLogout }) {
       )}
 
       {/* Barra laterale sessioni */}
-      <div className={`chat-sidebar ${sidebarOpen ? 'chat-sidebar--open' : ''}`}>
-        <div style={{ padding: '16px', borderBottom: '1px solid #27272a', display: 'flex', gap: '8px', alignItems: 'center' }}>
+      <aside className={`chat-sidebar ${sidebarOpen ? 'chat-sidebar--open' : ''}`}>
+        <div style={{ padding: '14px', borderBottom: '1px solid #dce8e0', display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button
             onClick={creaNuovaSessione}
             style={{
               flex: 1,
-              padding: '10px',
-              backgroundColor: '#2563eb',
-              color: '#fff',
+              minHeight: '40px',
+              padding: '10px 12px',
+              backgroundColor: '#2e6f5e',
+              color: '#ffffff',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '10px',
               cursor: 'pointer',
               fontWeight: '600',
-              fontSize: '13px',
+              fontSize: '13.5px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '6px'
+              gap: '6px',
+              boxShadow: '0 2px 8px rgba(46, 111, 94, 0.18)'
             }}
           >
             <span>+</span> Nuova Seduta
@@ -325,11 +335,11 @@ export default function ChatApp({ token, onLogout }) {
             onClick={() => setSidebarOpen(false)}
             aria-label="Chiudi menu sedute"
             style={{
-              padding: '8px 10px',
-              backgroundColor: '#27272a',
-              color: '#d4d4d8',
-              border: '1px solid #3f3f46',
-              borderRadius: '6px',
+              padding: '8px 11px',
+              backgroundColor: '#ffffff',
+              color: '#5a7067',
+              border: '1px solid #dce8e0',
+              borderRadius: '10px',
               cursor: 'pointer',
               fontSize: '14px'
             }}
@@ -338,8 +348,8 @@ export default function ChatApp({ token, onLogout }) {
           </button>
         </div>
 
-        <div className="scroll-container" style={{ flex: 1, overflowY: 'auto', padding: '10px 8px' }}>
-          <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#71717a', padding: '6px 8px', fontWeight: 'bold' }}>
+        <div className="scroll-container" style={{ flex: 1, overflowY: 'auto', padding: '10px 10px' }}>
+          <div style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#7f948b', padding: '6px 8px', fontWeight: '700' }}>
             Storico Sedute
           </div>
           {sessioni.map(s => {
@@ -347,22 +357,16 @@ export default function ChatApp({ token, onLogout }) {
             return (
               <div
                 key={s.id}
+                className="session-item"
                 onClick={() => {
                   setSessioneAttiva(s.id);
                   setSidebarOpen(false);
                 }}
                 style={{
-                  padding: '10px 12px',
-                  borderRadius: '6px',
-                  backgroundColor: isActive ? '#27272a' : 'transparent',
-                  color: isActive ? '#f4f4f5' : '#a1a1aa',
-                  cursor: 'pointer',
-                  fontSize: '13px',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '4px',
-                  transition: 'background-color 0.15s'
+                  backgroundColor: isActive ? '#e3f0eb' : 'transparent',
+                  color: isActive ? '#24584a' : '#5a7067',
+                  fontWeight: isActive ? '600' : '500',
+                  border: isActive ? '1px solid #cce2d8' : '1px solid transparent'
                 }}
               >
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -371,13 +375,15 @@ export default function ChatApp({ token, onLogout }) {
                 <button
                   onClick={(e) => eliminaSessione(e, s.id)}
                   title="Elimina seduta"
+                  aria-label="Elimina seduta"
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#71717a',
+                    color: '#7f948b',
                     cursor: 'pointer',
-                    fontSize: '14px',
-                    padding: '2px 4px'
+                    fontSize: '13px',
+                    padding: '4px 6px',
+                    borderRadius: '6px'
                   }}
                 >
                   ✕
@@ -388,7 +394,7 @@ export default function ChatApp({ token, onLogout }) {
         </div>
 
         {/* Pulsante Analisi Clinica */}
-        <div style={{ padding: '12px', borderTop: '1px solid #27272a' }}>
+        <div style={{ padding: '12px', borderTop: '1px solid #dce8e0' }}>
           <button
             onClick={() => {
               setSidebarOpen(false);
@@ -396,14 +402,15 @@ export default function ChatApp({ token, onLogout }) {
             }}
             style={{
               width: '100%',
-              padding: '8px 12px',
-              backgroundColor: '#27272a',
-              color: '#d4d4d8',
-              border: '1px solid #3f3f46',
-              borderRadius: '6px',
+              minHeight: '40px',
+              padding: '9px 12px',
+              backgroundColor: '#ffffff',
+              color: '#2e6f5e',
+              border: '1px solid #cce2d8',
+              borderRadius: '10px',
               cursor: 'pointer',
-              fontSize: '12px',
-              fontWeight: '500',
+              fontSize: '13px',
+              fontWeight: '600',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -413,73 +420,67 @@ export default function ChatApp({ token, onLogout }) {
             <span>📊</span> Trend Emotivo
           </button>
         </div>
-      </div>
+      </aside>
 
       {/* Area Chat Principale */}
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', backgroundColor: '#18181b' }}>
-        
+      <div className="chat-main">
         {/* Barra di Selezione Modello & Crediti */}
-        <div style={{
-          padding: '10px 16px',
-          backgroundColor: '#1f1f23',
-          borderBottom: '1px solid #27272a',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#a1a1aa', flexWrap: 'wrap' }}>
+        <div className="chat-toolbar">
+          <div className="chat-toolbar-group" style={{ fontSize: '13px', color: '#5a7067' }}>
             <button
               type="button"
               className="mobile-sidebar-toggle"
               onClick={() => setSidebarOpen(true)}
               aria-label="Apri storico sedute"
               style={{
-                padding: '5px 10px',
-                backgroundColor: '#27272a',
-                color: '#e4e4e7',
-                border: '1px solid #3f3f46',
-                borderRadius: '6px',
-                fontSize: '12px',
+                padding: '6px 12px',
+                backgroundColor: '#ffffff',
+                color: '#1e2d28',
+                border: '1px solid #dce8e0',
+                borderRadius: '10px',
+                fontSize: '12.5px',
+                fontWeight: '600',
                 cursor: 'pointer',
-                gap: '4px'
+                gap: '5px'
               }}
             >
               ☰ Sedute
             </button>
-            <span style={{ fontWeight: '500' }}>Motore AI:</span>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <span className="toolbar-label" style={{ fontWeight: '600', color: '#5a7067' }}>
+              Motore AI:
+            </span>
+            <div className="model-selector-pills">
               <button
                 type="button"
                 onClick={() => setModelloSelezionato('modal')}
                 disabled={crediti.crediti_modal_rimasti <= 0}
                 style={{
-                  padding: '5px 10px',
-                  borderRadius: '6px',
+                  padding: '6px 10px',
+                  minHeight: '34px',
+                  borderRadius: '10px',
                   border: '1px solid',
-                  borderColor: modelloSelezionato === 'modal' ? '#3b82f6' : '#3f3f46',
-                  backgroundColor: modelloSelezionato === 'modal' ? 'rgba(59, 130, 246, 0.2)' : '#27272a',
-                  color: modelloSelezionato === 'modal' ? '#60a5fa' : '#a1a1aa',
+                  borderColor: modelloSelezionato === 'modal' ? '#2e6f5e' : '#dce8e0',
+                  backgroundColor: modelloSelezionato === 'modal' ? '#e3f0eb' : '#ffffff',
+                  color: modelloSelezionato === 'modal' ? '#24584a' : '#5a7067',
                   fontSize: '12px',
-                  fontWeight: '500',
+                  fontWeight: '600',
                   cursor: crediti.crediti_modal_rimasti <= 0 ? 'not-allowed' : 'pointer',
-                  opacity: crediti.crediti_modal_rimasti <= 0 ? 0.5 : 1,
+                  opacity: crediti.crediti_modal_rimasti <= 0 ? 0.55 : 1,
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px'
                 }}
               >
-                <span>🧠 LoRA Fine-Tuned (Modal GPU)</span>
+                <span>🧠 LoRA (Modal)</span>
                 <span style={{
-                  padding: '1px 6px',
-                  borderRadius: '10px',
-                  backgroundColor: crediti.crediti_modal_rimasti > 0 ? '#1e3a8a' : '#7f1d1d',
-                  color: crediti.crediti_modal_rimasti > 0 ? '#93c5fd' : '#fca5a5',
+                  padding: '1px 7px',
+                  borderRadius: '999px',
+                  backgroundColor: crediti.crediti_modal_rimasti > 0 ? '#2e6f5e' : '#f3d8d8',
+                  color: crediti.crediti_modal_rimasti > 0 ? '#ffffff' : '#8c3b3b',
                   fontSize: '10px',
-                  fontWeight: 'bold'
+                  fontWeight: '700'
                 }}>
-                  {crediti.crediti_modal_rimasti}/3 prova
+                  {crediti.crediti_modal_rimasti}/3
                 </span>
               </button>
 
@@ -487,28 +488,29 @@ export default function ChatApp({ token, onLogout }) {
                 type="button"
                 onClick={() => setModelloSelezionato('groq')}
                 style={{
-                  padding: '5px 10px',
-                  borderRadius: '6px',
+                  padding: '6px 10px',
+                  minHeight: '34px',
+                  borderRadius: '10px',
                   border: '1px solid',
-                  borderColor: modelloSelezionato === 'groq' ? '#10b981' : '#3f3f46',
-                  backgroundColor: modelloSelezionato === 'groq' ? 'rgba(16, 185, 129, 0.2)' : '#27272a',
-                  color: modelloSelezionato === 'groq' ? '#34d399' : '#a1a1aa',
+                  borderColor: modelloSelezionato === 'groq' ? '#2c6b74' : '#dce8e0',
+                  backgroundColor: modelloSelezionato === 'groq' ? '#e4f1f6' : '#ffffff',
+                  color: modelloSelezionato === 'groq' ? '#1e4e56' : '#5a7067',
                   fontSize: '12px',
-                  fontWeight: '500',
+                  fontWeight: '600',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px'
                 }}
               >
-                <span>⚡ Qwen 27B (Groq LPU)</span>
+                <span>⚡ Qwen 27B</span>
                 <span style={{
-                  padding: '1px 6px',
-                  borderRadius: '10px',
-                  backgroundColor: '#064e3b',
-                  color: '#6ee7b7',
+                  padding: '1px 7px',
+                  borderRadius: '999px',
+                  backgroundColor: '#2c6b74',
+                  color: '#ffffff',
                   fontSize: '10px',
-                  fontWeight: 'bold'
+                  fontWeight: '700'
                 }}>
                   Illimitato
                 </span>
@@ -517,111 +519,130 @@ export default function ChatApp({ token, onLogout }) {
           </div>
         </div>
 
-        <MessageList messages={messages} isLoading={isLoading} />
+        <MessageList messages={messages} isLoading={isLoading} onQuickPrompt={handleQuickPrompt} />
         <ChatInput onSendMessage={handleSendMessage} disabled={isLoading} />
-        
+
         {/* Banner Disclaimer Clinico & Deontologico */}
         <div style={{
-          padding: '6px 16px',
-          backgroundColor: '#121214',
-          borderTop: '1px solid #27272a',
+          padding: '7px 14px',
+          backgroundColor: '#f6faf7',
+          borderTop: '1px solid #dce8e0',
           fontSize: '11px',
-          color: '#71717a',
+          color: '#5a7067',
           textAlign: 'center',
           lineHeight: '1.4'
         }}>
-          ⚠️ <strong>Disclaimer Etico/Clinico</strong>: Terapeuta AI è un prototipo di ricerca per portfolio. Non è un dispositivo medico e non sostituisce un professionista della salute mentale. In caso di emergenza chiama il <strong>112</strong> o il Telefono Amico (<strong>02 2327 2327</strong>).
+          🌿 <strong>Spazio di Supporto AI</strong>: non sostituisce un professionista della salute mentale. In caso di emergenza contatta il <strong>112</strong> o il Telefono Amico (<strong>02 2327 2327</strong>).
         </div>
       </div>
 
       {/* Modal Analisi Clinica */}
       {showAnalytics && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.7)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 9999
-        }}>
-          <div style={{
-            backgroundColor: '#27272a',
-            padding: '28px',
-            borderRadius: '12px',
-            width: '90%',
-            maxWidth: '440px',
-            color: '#f4f4f5',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
-            fontFamily: 'inherit'
-          }}>
+        <div
+          onClick={() => setShowAnalytics(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(30, 45, 40, 0.35)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 9999
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#ffffff',
+              padding: '26px',
+              borderRadius: '18px',
+              border: '1px solid #dce8e0',
+              width: '100%',
+              maxWidth: '440px',
+              color: '#1e2d28',
+              boxShadow: '0 20px 50px rgba(30, 58, 47, 0.16)',
+              fontFamily: 'inherit'
+            }}
+          >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-              <h2 style={{ fontSize: '18px', margin: 0, fontWeight: '600', color: '#60a5fa' }}>
+              <h2 style={{ fontSize: '18px', margin: 0, fontWeight: '700', color: '#1e2d28' }}>
                 📊 Analisi Clinica e Trend Emotivo
               </h2>
               <button
                 onClick={() => setShowAnalytics(false)}
-                style={{ background: 'none', border: 'none', color: '#a1a1aa', fontSize: '18px', cursor: 'pointer' }}
+                aria-label="Chiudi finestra"
+                style={{
+                  background: '#f6faf7',
+                  border: '1px solid #dce8e0',
+                  borderRadius: '8px',
+                  color: '#5a7067',
+                  fontSize: '15px',
+                  padding: '4px 9px',
+                  cursor: 'pointer'
+                }}
               >
                 ✕
               </button>
             </div>
 
             {loadingAnalytics ? (
-              <p style={{ color: '#a1a1aa', textAlign: 'center', margin: '30px 0' }}>Elaborazione dei trend...</p>
+              <p style={{ color: '#5a7067', textAlign: 'center', margin: '30px 0' }}>Elaborazione dei trend...</p>
             ) : analyticsData ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <div style={{ backgroundColor: '#18181b', padding: '14px', borderRadius: '8px' }}>
-                  <div style={{ fontSize: '12px', color: '#9ca3af' }}>Messaggi Totali Scambiati</div>
-                  <div style={{ fontSize: '24px', fontWeight: 'bold', color: '#f4f4f5', marginTop: '4px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ backgroundColor: '#f6faf7', border: '1px solid #dce8e0', padding: '14px 16px', borderRadius: '12px' }}>
+                  <div style={{ fontSize: '12px', color: '#5a7067', fontWeight: '500' }}>Messaggi Totali Scambiati</div>
+                  <div style={{ fontSize: '24px', fontWeight: '700', color: '#1e2d28', marginTop: '4px' }}>
                     {analyticsData.totale_messaggi}
                   </div>
                 </div>
 
-                <div style={{ backgroundColor: '#18181b', padding: '14px', borderRadius: '8px' }}>
-                  <div style={{ fontSize: '12px', color: '#9ca3af' }}>Percentuale di Esitazione / Possibile Ansia</div>
-                  <div style={{ fontSize: '24px', fontWeight: 'bold', color: analyticsData.percentuale_ansia > 50 ? '#f87171' : '#34d399', marginTop: '4px' }}>
+                <div style={{ backgroundColor: '#f6faf7', border: '1px solid #dce8e0', padding: '14px 16px', borderRadius: '12px' }}>
+                  <div style={{ fontSize: '12px', color: '#5a7067', fontWeight: '500' }}>Percentuale di Esitazione / Possibile Ansia</div>
+                  <div style={{ fontSize: '24px', fontWeight: '700', color: analyticsData.percentuale_ansia > 50 ? '#b45309' : '#2e6f5e', marginTop: '4px' }}>
                     {analyticsData.percentuale_ansia}%
                   </div>
-                  <div style={{ height: '6px', backgroundColor: '#3f3f46', borderRadius: '3px', marginTop: '8px', overflow: 'hidden' }}>
+                  <div style={{ height: '7px', backgroundColor: '#dce8e0', borderRadius: '999px', marginTop: '8px', overflow: 'hidden' }}>
                     <div style={{
                       width: `${Math.min(analyticsData.percentuale_ansia, 100)}%`,
                       height: '100%',
-                      backgroundColor: analyticsData.percentuale_ansia > 50 ? '#ef4444' : '#10b981'
+                      backgroundColor: analyticsData.percentuale_ansia > 50 ? '#d97706' : '#2e6f5e',
+                      borderRadius: '999px'
                     }} />
                   </div>
                 </div>
 
-                <div style={{ backgroundColor: '#18181b', padding: '14px', borderRadius: '8px' }}>
-                  <div style={{ fontSize: '12px', color: '#9ca3af' }}>Stato Emotivo Prevalente (Analisi BERT)</div>
-                  <div style={{ fontSize: '18px', fontWeight: '600', color: '#fbbf24', marginTop: '4px' }}>
+                <div style={{ backgroundColor: '#f6faf7', border: '1px solid #dce8e0', padding: '14px 16px', borderRadius: '12px' }}>
+                  <div style={{ fontSize: '12px', color: '#5a7067', fontWeight: '500' }}>Stato Emotivo Prevalente (Analisi NLP)</div>
+                  <div style={{ fontSize: '18px', fontWeight: '700', color: '#22556b', marginTop: '4px' }}>
                     {analyticsData.emozione_prevalente}
                   </div>
                 </div>
 
-                <p style={{ fontSize: '12px', color: '#71717a', lineHeight: '1.4', margin: '4px 0 0 0' }}>
-                  Questi indicatori sono calcolati combinando i modelli di classificazione della digitazione (Random Forest) e di comprensione del linguaggio (BERT). Vengono utilizzati dall&apos;assistente per calibrare tono ed empatia.
+                <p style={{ fontSize: '12px', color: '#7f948b', lineHeight: '1.5', margin: '2px 0 0 0' }}>
+                  Questi indicatori combinano l&apos;analisi dinamica della digitazione (Random Forest) e la classificazione emotiva del linguaggio per calibrare tono ed empatia.
                 </p>
               </div>
             ) : (
-              <p style={{ color: '#ef4444' }}>Impossibile caricare i dati analitici.</p>
+              <p style={{ color: '#991b1b' }}>Impossibile caricare i dati analitici.</p>
             )}
 
             <button
               onClick={() => setShowAnalytics(false)}
               style={{
                 width: '100%',
-                marginTop: '20px',
+                minHeight: '42px',
+                marginTop: '18px',
                 padding: '10px',
-                backgroundColor: '#3f3f46',
-                color: '#fff',
+                backgroundColor: '#2e6f5e',
+                color: '#ffffff',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: '10px',
                 cursor: 'pointer',
-                fontWeight: '500'
+                fontWeight: '600',
+                fontSize: '14px'
               }}
             >
               Chiudi

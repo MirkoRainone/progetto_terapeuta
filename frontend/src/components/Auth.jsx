@@ -30,10 +30,10 @@ export default function Auth({ onLoginSuccess }) {
     e.preventDefault();
     setErrore('');
     setCaricamento(true);
-    
+
     const endpoint = isLogin ? '/login' : '/registrazione';
-    const payload = isLogin 
-      ? { email, password } 
+    const payload = isLogin
+      ? { email, password }
       : { nome, email, password };
 
     try {
@@ -53,7 +53,7 @@ export default function Auth({ onLoginSuccess }) {
         localStorage.setItem('token', data.access_token);
         onLoginSuccess(data.access_token);
       } else {
-        alert('Registrazione completata con successo! Ora puoi effettuare l\'accesso.');
+        alert("Registrazione completata con successo! Ora puoi effettuare l'accesso.");
         setIsLogin(true);
       }
     } catch (err) {
@@ -66,33 +66,49 @@ export default function Auth({ onLoginSuccess }) {
   return (
     <div style={{
       width: '100%',
-      maxWidth: '400px',
+      maxWidth: '410px',
       margin: 'auto',
-      padding: '32px',
-      backgroundColor: '#252528',
-      color: '#f0f0f0',
-      borderRadius: '12px',
-      boxShadow: '0 8px 30px rgba(0, 0, 0, 0.4)',
-      fontFamily: 'system-ui, -apple-system, sans-serif'
+      padding: '32px 28px',
+      backgroundColor: '#ffffff',
+      color: '#1e2d28',
+      borderRadius: '20px',
+      border: '1px solid #dce8e0',
+      boxShadow: '0 12px 36px rgba(30, 58, 47, 0.08)',
+      fontFamily: 'inherit'
     }}>
       <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '24px', fontWeight: '600', margin: '0 0 8px 0', color: '#60a5fa' }}>
+        <div style={{
+          width: '56px',
+          height: '56px',
+          margin: '0 auto 14px auto',
+          borderRadius: '50%',
+          backgroundColor: '#e3f0eb',
+          border: '1px solid #cce2d8',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '26px'
+        }}>
+          🌿
+        </div>
+        <h1 style={{ fontSize: '24px', fontWeight: '700', margin: '0 0 6px 0', color: '#1e2d28', letterSpacing: '-0.02em' }}>
           Terapeuta AI
         </h1>
-        <p style={{ fontSize: '14px', color: '#9ca3af', margin: 0 }}>
+        <p style={{ fontSize: '14px', color: '#5a7067', margin: 0 }}>
           {isLogin ? 'Accedi al tuo spazio sicuro di ascolto' : 'Crea un nuovo account protetto'}
         </p>
       </div>
 
       {errore && (
         <div style={{
-          backgroundColor: 'rgba(239, 68, 68, 0.15)',
-          border: '1px solid #ef4444',
-          color: '#fca5a5',
-          padding: '12px',
-          borderRadius: '8px',
-          marginBottom: '20px',
-          fontSize: '13px'
+          backgroundColor: '#fef2f2',
+          border: '1px solid #fecaca',
+          color: '#991b1b',
+          padding: '12px 14px',
+          borderRadius: '10px',
+          marginBottom: '18px',
+          fontSize: '13px',
+          lineHeight: '1.4'
         }}>
           {errore}
         </div>
@@ -108,26 +124,29 @@ export default function Auth({ onLoginSuccess }) {
               setPassword('Password123!');
             }}
             style={{
-              padding: '10px',
-              backgroundColor: '#1e3a8a',
-              color: '#bfdbfe',
-              border: '1px solid #3b82f6',
-              borderRadius: '6px',
-              fontSize: '12px',
+              padding: '11px 12px',
+              minHeight: '42px',
+              backgroundColor: '#e4f1f6',
+              color: '#22556b',
+              border: '1px solid #bad8e5',
+              borderRadius: '10px',
+              fontSize: '13px',
               fontWeight: '600',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '6px'
+              gap: '6px',
+              transition: 'background-color 0.15s'
             }}
           >
-            <span>✨</span> Compila con Account Demo Recruiter
+            <span>✨</span> Prova Rapida Account Demo Recruiter
           </button>
         )}
+
         {!isLogin && (
           <div>
-            <label style={{ display: 'block', fontSize: '13px', color: '#d1d5db', marginBottom: '6px' }}>
+            <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#3e544b', marginBottom: '6px' }}>
               Nome o pseudonimo
             </label>
             <input
@@ -138,12 +157,13 @@ export default function Auth({ onLoginSuccess }) {
               required
               style={{
                 width: '100%',
-                padding: '12px',
-                borderRadius: '6px',
-                border: '1px solid #3f3f46',
-                backgroundColor: '#18181b',
-                color: '#fff',
-                fontSize: '14px',
+                padding: '12px 14px',
+                borderRadius: '10px',
+                border: '1px solid #cfe0d6',
+                backgroundColor: '#f6faf7',
+                color: '#1e2d28',
+                fontSize: '16px',
+                outline: 'none',
                 boxSizing: 'border-box'
               }}
             />
@@ -151,7 +171,7 @@ export default function Auth({ onLoginSuccess }) {
         )}
 
         <div>
-          <label style={{ display: 'block', fontSize: '13px', color: '#d1d5db', marginBottom: '6px' }}>
+          <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#3e544b', marginBottom: '6px' }}>
             Email
           </label>
           <input
@@ -162,19 +182,20 @@ export default function Auth({ onLoginSuccess }) {
             required
             style={{
               width: '100%',
-              padding: '12px',
-              borderRadius: '6px',
-              border: '1px solid #3f3f46',
-              backgroundColor: '#18181b',
-              color: '#fff',
-              fontSize: '14px',
+              padding: '12px 14px',
+              borderRadius: '10px',
+              border: '1px solid #cfe0d6',
+              backgroundColor: '#f6faf7',
+              color: '#1e2d28',
+              fontSize: '16px',
+              outline: 'none',
               boxSizing: 'border-box'
             }}
           />
         </div>
 
         <div>
-          <label style={{ display: 'block', fontSize: '13px', color: '#d1d5db', marginBottom: '6px' }}>
+          <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#3e544b', marginBottom: '6px' }}>
             Password
           </label>
           <input
@@ -185,61 +206,69 @@ export default function Auth({ onLoginSuccess }) {
             required
             style={{
               width: '100%',
-              padding: '12px',
-              borderRadius: '6px',
-              border: '1px solid #3f3f46',
-              backgroundColor: '#18181b',
-              color: '#fff',
-              fontSize: '14px',
+              padding: '12px 14px',
+              borderRadius: '10px',
+              border: '1px solid #cfe0d6',
+              backgroundColor: '#f6faf7',
+              color: '#1e2d28',
+              fontSize: '16px',
+              outline: 'none',
               boxSizing: 'border-box'
             }}
           />
         </div>
 
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           disabled={caricamento}
           style={{
-            marginTop: '8px',
-            padding: '12px',
-            backgroundColor: caricamento ? '#3b82f6aa' : '#2563eb',
-            color: '#fff',
+            marginTop: '6px',
+            padding: '13px',
+            minHeight: '46px',
+            backgroundColor: caricamento ? '#7da69b' : '#2e6f5e',
+            color: '#ffffff',
             border: 'none',
-            borderRadius: '6px',
+            borderRadius: '10px',
             fontWeight: '600',
-            fontSize: '14px',
+            fontSize: '15px',
             cursor: caricamento ? 'not-allowed' : 'pointer',
-            transition: 'background-color 0.2s'
+            transition: 'background-color 0.2s',
+            boxShadow: '0 4px 12px rgba(46, 111, 94, 0.2)'
           }}
         >
-          {caricamento ? 'Elaborazione in corso...' : (isLogin ? 'Accedi' : 'Registrati')}
+          {caricamento ? 'Connessione in corso...' : (isLogin ? 'Accedi' : 'Registrati')}
         </button>
 
         {caricamento && showWakeupNotice && (
           <p style={{
-            fontSize: '12px',
-            color: '#93c5fd',
+            fontSize: '12.5px',
+            color: '#2e6f5e',
+            backgroundColor: '#eef5f1',
+            padding: '10px 12px',
+            borderRadius: '8px',
             textAlign: 'center',
-            margin: '4px 0 0 0',
-            lineHeight: '1.4'
+            margin: '2px 0 0 0',
+            lineHeight: '1.45'
           }}>
             ⏳ Risveglio del server cloud Render in corso (può richiedere ~30 secondi al primo accesso)...
           </p>
         )}
       </form>
 
-      <button 
+      <button
         type="button"
-        onClick={() => { setIsLogin(!isLogin); setErrore(''); }} 
+        onClick={() => { setIsLogin(!isLogin); setErrore(''); }}
         style={{
           marginTop: '20px',
           background: 'none',
           border: 'none',
-          color: '#60a5fa',
+          color: '#2e6f5e',
           cursor: 'pointer',
           textAlign: 'center',
           width: '100%',
-          fontSize: '13px'
+          fontSize: '13.5px',
+          fontWeight: '600',
+          padding: '6px'
         }}
       >
         {isLogin ? 'Non hai ancora un account? Registrati' : 'Hai già un account? Effettua il login'}
