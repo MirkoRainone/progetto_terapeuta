@@ -8,6 +8,8 @@ export default function ChatApp({ token, onLogout }) {
   const [sessioni, setSessioni] = useState([]);
   const [sessioneAttiva, setSessioneAttiva] = useState(null);
   const skipHistoryFetchForSessionRef = useRef(null);
+  const creatingSessionPromiseRef = useRef(null);
+  const skipNextCreationClearRef = useRef(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -52,37 +54,54 @@ export default function ChatApp({ token, onLogout }) {
     if (token) caricaCrediti();
   }, [token, caricaCrediti]);
 
-  // 2. Creazione di una nuova sessione
+  // 2. Creazione di una nuova sessione (con protezione race condition)
   const creaNuovaSessione = useCallback(async ({ skipHistoryFetch = false } = {}) => {
-    try {
-      const titolo = `Seduta del ${new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
-      const res = await fetch(`${API_URL}/sessioni`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ titolo })
-      });
-      if (res.status === 401) {
-        if (onLogout) onLogout();
-        return null;
-      }
-      if (!res.ok) return null;
-      const nuova = await res.json();
-      if (skipHistoryFetch) {
-        skipHistoryFetchForSessionRef.current = nuova.id;
-      } else {
-        setMessages([]);
-      }
-      setSessioni(prev => [nuova, ...prev]);
-      setSessioneAttiva(nuova.id);
-      setSidebarOpen(false);
-      return nuova.id;
-    } catch (err) {
-      console.error('Errore creazione sessione:', err);
-      return null;
+    if (skipHistoryFetch) {
+      skipNextCreationClearRef.current = true;
     }
+    if (creatingSessionPromiseRef.current) {
+      return creatingSessionPromiseRef.current;
+    }
+
+    const promise = (async () => {
+      try {
+        const titolo = `Seduta del ${new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+        const res = await fetch(`${API_URL}/sessioni`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ titolo })
+        });
+        if (res.status === 401) {
+          if (onLogout) onLogout();
+          return null;
+        }
+        if (!res.ok) return null;
+        const nuova = await res.json();
+        const shouldSkip = skipHistoryFetch || skipNextCreationClearRef.current;
+        skipNextCreationClearRef.current = false;
+        if (shouldSkip) {
+          skipHistoryFetchForSessionRef.current = nuova.id;
+        } else {
+          setMessages([]);
+        }
+        setSessioni(prev => [nuova, ...prev]);
+        setSessioneAttiva(nuova.id);
+        setSidebarOpen(false);
+        return nuova.id;
+      } catch (err) {
+        console.error('Errore creazione sessione:', err);
+        return null;
+      } finally {
+        skipNextCreationClearRef.current = false;
+        creatingSessionPromiseRef.current = null;
+      }
+    })();
+
+    creatingSessionPromiseRef.current = promise;
+    return promise;
   }, [token, onLogout]);
 
   // 3. Carica l'elenco delle sessioni dell'utente

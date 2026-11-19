@@ -189,7 +189,7 @@ def test_rate_limiting():
 
 
 def test_logout_deletes_only_demo_chats():
-    # 1. Utente demo: le sue sessioni vengono eliminate al logout
+    # 1. Utente demo: al login riceve una sessione isolata, al logout il token viene invalidato
     client.post(
         "/registrazione",
         json={
@@ -210,9 +210,9 @@ def test_logout_deletes_only_demo_chats():
     assert res_demo_logout.status_code == 200
     assert res_demo_logout.json()["demo_cleaned"] is True
 
+    # L'account effimero e' stato eliminato quindi il vecchio token restituisce 401
     res_demo_list = client.get("/sessioni", headers=demo_headers)
-    assert res_demo_list.status_code == 200
-    assert res_demo_list.json() == []
+    assert res_demo_list.status_code == 401
 
     # 2. Utente normale: le sue sessioni restano intatte al logout
     client.post(
@@ -239,3 +239,53 @@ def test_logout_deletes_only_demo_chats():
     res_norm_list = client.get("/sessioni", headers=norm_headers)
     assert res_norm_list.status_code == 200
     assert any(s["id"] == norm_session_id for s in res_norm_list.json())
+
+
+def test_concurrent_demo_logins_are_independent():
+    # Dispositivo A e Dispositivo B effettuano entrambi il login demo contemporaneamente
+    client.post(
+        "/registrazione",
+        json={
+            "nome": "Mario Rossi (Demo)",
+            "email": "demo@terapeuta.it",
+            "password": "Password123!",
+        },
+    )
+    login_a = client.post(
+        "/login",
+        json={"email": "demo@terapeuta.it", "password": "Password123!"},
+    )
+    login_b = client.post(
+        "/login",
+        json={"email": "demo@terapeuta.it", "password": "Password123!"},
+    )
+    assert login_a.status_code == 200
+    assert login_b.status_code == 200
+
+    headers_a = {"Authorization": f"Bearer {login_a.json()['access_token']}"}
+    headers_b = {"Authorization": f"Bearer {login_b.json()['access_token']}"}
+
+    me_a = client.get("/utenti/me", headers=headers_a).json()
+    me_b = client.get("/utenti/me", headers=headers_b).json()
+    assert me_a["id"] != me_b["id"]
+    assert me_a["email"] != me_b["email"]
+
+    # Entrambi hanno gia' 1 seduta iniziale e 3/3 crediti Modal indipendenti
+    assert len(client.get("/sessioni", headers=headers_a).json()) == 1
+    assert len(client.get("/sessioni", headers=headers_b).json()) == 1
+    assert client.get("/crediti", headers=headers_a).json()["crediti_modal_rimasti"] == 3
+    assert client.get("/crediti", headers=headers_b).json()["crediti_modal_rimasti"] == 3
+
+    # Dispositivo A crea una nuova seduta: Dispositivo B non deve vederla
+    sess_a = client.post("/sessioni", json={"titolo": "Seduta Dispositivo A"}, headers=headers_a)
+    assert sess_a.status_code == 201
+    titoli_b = [s["titolo"] for s in client.get("/sessioni", headers=headers_b).json()]
+    assert "Seduta Dispositivo A" not in titoli_b
+
+    # Dispositivo A si disconnette: il token di A e' invalidato (401), ma Dispositivo B continua a funzionare
+    assert client.post("/logout", headers=headers_a).status_code == 200
+    assert client.get("/sessioni", headers=headers_a).status_code == 401
+
+    assert client.get("/sessioni", headers=headers_b).status_code == 200
+    assert client.post("/sessioni", json={"titolo": "Seduta B dopo logout A"}, headers=headers_b).status_code == 201
+    assert client.get("/crediti", headers=headers_b).status_code == 200

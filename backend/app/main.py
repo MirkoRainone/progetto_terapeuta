@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 import asyncio
 import os
+import uuid
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, status
@@ -131,6 +132,46 @@ def registrazione(
     return nuovo_utente
 
 
+DEMO_EMAIL = "demo@terapeuta.it"
+EPHEMERAL_DEMO_PREFIX = "demo+"
+EPHEMERAL_DEMO_DOMAIN = "@demo.terapeuta.it"
+
+
+def is_ephemeral_demo_email(email: Optional[str]) -> bool:
+    if not email:
+        return False
+    email_lower = email.lower()
+    return email_lower.startswith(EPHEMERAL_DEMO_PREFIX) and email_lower.endswith(EPHEMERAL_DEMO_DOMAIN)
+
+
+def elimina_utente_demo_effimero(db: Session, utente_id: int) -> None:
+    db.query(models.Messaggio).filter(
+        models.Messaggio.utente_id == utente_id
+    ).delete(synchronize_session=False)
+    db.query(models.Sessione).filter(
+        models.Sessione.utente_id == utente_id
+    ).delete(synchronize_session=False)
+    db.query(models.Utente).filter(
+        models.Utente.id == utente_id
+    ).delete(synchronize_session=False)
+
+
+def pulisci_demo_scaduti(db: Session) -> None:
+    cutoff = models.get_utc_now() - timedelta(hours=24)
+    scaduti = (
+        db.query(models.Utente.id)
+        .filter(
+            models.Utente.email.like(f"{EPHEMERAL_DEMO_PREFIX}%{EPHEMERAL_DEMO_DOMAIN}"),
+            models.Utente.created_at < cutoff,
+        )
+        .all()
+    )
+    for (uid,) in scaduti:
+        elimina_utente_demo_effimero(db, uid)
+    if scaduti:
+        db.commit()
+
+
 @app.post("/login", response_model=schemas.TokenResponse)
 def login(
     credenziali: schemas.UtenteLogin,
@@ -144,6 +185,39 @@ def login(
         security_logger.warning(f"LOGIN FALLITO | IP: {client_ip} | Email: {credenziali.email}")
         raise HTTPException(status_code=400, detail="Email o password errati")
 
+    if utente.email and utente.email.lower() == DEMO_EMAIL:
+        try:
+            pulisci_demo_scaduti(db)
+        except Exception as cleanup_err:
+            db.rollback()
+            security_logger.warning(f"PULIZIA DEMO SCADUTI FALLITA: {cleanup_err}")
+
+        email_effimera = f"{EPHEMERAL_DEMO_PREFIX}{uuid.uuid4().hex[:12]}{EPHEMERAL_DEMO_DOMAIN}"
+        utente_effimero = models.Utente(
+            nome=utente.nome,
+            email=email_effimera,
+            password_hash=utente.password_hash,
+            eta=utente.eta,
+            genere=utente.genere,
+            note_cliniche=utente.note_cliniche,
+        )
+        db.add(utente_effimero)
+        db.flush()
+
+        sessione_iniziale = models.Sessione(
+            utente_id=utente_effimero.id,
+            titolo=f"Seduta del {datetime.now().strftime('%d/%m %H:%M')}",
+        )
+        db.add(sessione_iniziale)
+        db.commit()
+        db.refresh(utente_effimero)
+
+        security_logger.info(
+            f"LOGIN DEMO ISOLATO | IP: {client_ip} | Utente ID: {utente_effimero.id} | Email: {email_effimera}"
+        )
+        access_token = crea_token_accesso(data={"sub": str(utente_effimero.id)})
+        return {"access_token": access_token, "token_type": "bearer"}
+
     security_logger.info(
         f"LOGIN OK | IP: {client_ip} | Utente ID: {utente.id} | Email: {credenziali.email}"
     )
@@ -156,14 +230,20 @@ def leggi_profilo_corrente(utente_corrente: models.Utente = Depends(get_utente_c
     return utente_corrente
 
 
-DEMO_EMAIL = "demo@terapeuta.it"
-
-
 @app.post("/logout")
 def logout(
     utente_corrente: models.Utente = Depends(get_utente_corrente),
     db: Session = Depends(get_db),
 ):
+    if is_ephemeral_demo_email(utente_corrente.email):
+        utente_id = utente_corrente.id
+        elimina_utente_demo_effimero(db, utente_id)
+        db.commit()
+        security_logger.info(
+            f"LOGOUT DEMO ISOLATO | Utente effimero ID {utente_id} eliminato"
+        )
+        return {"detail": "Logout effettuato e sessione demo isolata eliminata", "demo_cleaned": True}
+
     if utente_corrente.email and utente_corrente.email.lower() == DEMO_EMAIL:
         db.query(models.Messaggio).filter(
             models.Messaggio.utente_id == utente_corrente.id
