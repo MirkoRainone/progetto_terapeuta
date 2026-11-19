@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Auth from './components/Auth';
 import ChatApp from './components/ChatApp';
 import './App.css';
@@ -6,28 +6,74 @@ import './App.css';
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem('token'));
+  const [token, setToken] = useState(() => {
+    localStorage.removeItem('token');
+    return sessionStorage.getItem('token');
+  });
+  const [checkingAuth, setCheckingAuth] = useState(() => Boolean(sessionStorage.getItem('token')));
 
-  const handleLogout = async () => {
-    const currentToken = token || localStorage.getItem('token');
-    try {
-      if (currentToken) {
-        await fetch(`${API_URL}/logout`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${currentToken}` }
-        });
-      }
-    } catch (err) {
-      console.error('Errore durante il logout:', err);
-    } finally {
-      localStorage.removeItem('token');
-      setToken(null);
+  const handleLogout = useCallback(() => {
+    const currentToken = sessionStorage.getItem('token') || token;
+    sessionStorage.removeItem('token');
+    localStorage.removeItem('token');
+    setToken(null);
+    setCheckingAuth(false);
+
+    if (currentToken) {
+      fetch(`${API_URL}/logout`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${currentToken}` },
+        keepalive: true
+      }).catch(() => {});
     }
-  };
+  }, [token]);
+
+  useEffect(() => {
+    if (!checkingAuth) return undefined;
+    const savedToken = sessionStorage.getItem('token');
+    if (!savedToken) {
+      setCheckingAuth(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    fetch(`${API_URL}/utenti/me`, {
+      headers: { 'Authorization': `Bearer ${savedToken}` }
+    })
+      .then((res) => {
+        if (!cancelled && res.status === 401) {
+          sessionStorage.removeItem('token');
+          setToken(null);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCheckingAuth(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [checkingAuth]);
 
   return (
     <div className="app-shell">
-      {!token ? (
+      {checkingAuth ? (
+        <div className="auth-wrapper">
+          <div style={{
+            padding: '24px 28px',
+            backgroundColor: '#ffffff',
+            borderRadius: '18px',
+            border: '1px solid #dce8e0',
+            color: '#2e6f5e',
+            fontWeight: '600',
+            fontSize: '14.5px',
+            boxShadow: '0 10px 30px rgba(30, 58, 47, 0.08)'
+          }}>
+            🌿 Verifica sessione in corso...
+          </div>
+        </div>
+      ) : !token ? (
         <div className="auth-wrapper">
           <Auth onLoginSuccess={(t) => setToken(t)} />
         </div>

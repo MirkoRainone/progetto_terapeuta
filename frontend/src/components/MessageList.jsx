@@ -59,6 +59,7 @@ export default function MessageList({ messages, isLoading, onQuickPrompt }) {
                 key={prompt}
                 type="button"
                 className="welcome-chip-btn"
+                disabled={isLoading}
                 onClick={() => onQuickPrompt(prompt)}
               >
                 {prompt}

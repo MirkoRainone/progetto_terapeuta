@@ -50,7 +50,8 @@ export default function Auth({ onLoginSuccess }) {
       }
 
       if (isLogin) {
-        localStorage.setItem('token', data.access_token);
+        localStorage.removeItem('token');
+        sessionStorage.setItem('token', data.access_token);
         onLoginSuccess(data.access_token);
       } else {
         alert("Registrazione completata con successo! Ora puoi effettuare l'accesso.");

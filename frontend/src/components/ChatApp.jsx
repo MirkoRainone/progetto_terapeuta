@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import MessageList from './MessageList';
 import ChatInput from './ChatInput';
 
@@ -7,6 +7,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 export default function ChatApp({ token, onLogout }) {
   const [sessioni, setSessioni] = useState([]);
   const [sessioneAttiva, setSessioneAttiva] = useState(null);
+  const skipHistoryFetchForSessionRef = useRef(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -51,7 +52,40 @@ export default function ChatApp({ token, onLogout }) {
     if (token) caricaCrediti();
   }, [token, caricaCrediti]);
 
-  // 2. Carica l'elenco delle sessioni dell'utente
+  // 2. Creazione di una nuova sessione
+  const creaNuovaSessione = useCallback(async ({ skipHistoryFetch = false } = {}) => {
+    try {
+      const titolo = `Seduta del ${new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+      const res = await fetch(`${API_URL}/sessioni`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ titolo })
+      });
+      if (res.status === 401) {
+        if (onLogout) onLogout();
+        return null;
+      }
+      if (!res.ok) return null;
+      const nuova = await res.json();
+      if (skipHistoryFetch) {
+        skipHistoryFetchForSessionRef.current = nuova.id;
+      } else {
+        setMessages([]);
+      }
+      setSessioni(prev => [nuova, ...prev]);
+      setSessioneAttiva(nuova.id);
+      setSidebarOpen(false);
+      return nuova.id;
+    } catch (err) {
+      console.error('Errore creazione sessione:', err);
+      return null;
+    }
+  }, [token, onLogout]);
+
+  // 3. Carica l'elenco delle sessioni dell'utente
   const caricaSessioni = useCallback(async () => {
     try {
       const res = await fetch(`${API_URL}/sessioni`, {
@@ -65,23 +99,27 @@ export default function ChatApp({ token, onLogout }) {
       const data = await res.json();
       setSessioni(data);
 
-      if (data.length > 0 && !sessioneAttiva) {
-        setSessioneAttiva(data[0].id);
-      } else if (data.length === 0) {
-        creaNuovaSessione();
+      if (data.length > 0) {
+        setSessioneAttiva(prev => prev ?? data[0].id);
+      } else {
+        await creaNuovaSessione();
       }
     } catch (err) {
       console.error('Errore sessioni:', err);
     }
-  }, [token, sessioneAttiva, onLogout]);
+  }, [token, onLogout, creaNuovaSessione]);
 
   useEffect(() => {
     if (token) caricaSessioni();
   }, [token, caricaSessioni]);
 
-  // 3. Carica la cronologia messaggi quando cambia la sessione attiva
+  // 4. Carica la cronologia messaggi quando cambia la sessione attiva
   useEffect(() => {
     if (!sessioneAttiva || !token) return;
+    if (skipHistoryFetchForSessionRef.current === sessioneAttiva) {
+      skipHistoryFetchForSessionRef.current = null;
+      return;
+    }
 
     const caricaMessaggiSessione = async () => {
       try {
@@ -119,32 +157,6 @@ export default function ChatApp({ token, onLogout }) {
 
     caricaMessaggiSessione();
   }, [sessioneAttiva, token, onLogout]);
-
-  // 4. Creazione di una nuova sessione
-  const creaNuovaSessione = async () => {
-    try {
-      const titolo = `Seduta del ${new Date().toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
-      const res = await fetch(`${API_URL}/sessioni`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ titolo })
-      });
-      if (res.status === 401) {
-        if (onLogout) onLogout();
-        return;
-      }
-      const nuova = await res.json();
-      setSessioni(prev => [nuova, ...prev]);
-      setSessioneAttiva(nuova.id);
-      setMessages([]);
-      setSidebarOpen(false);
-    } catch (err) {
-      console.error('Errore creazione sessione:', err);
-    }
-  };
 
   // 5. Eliminazione sessione
   const eliminaSessione = async (e, id) => {
@@ -201,7 +213,7 @@ export default function ChatApp({ token, onLogout }) {
 
   // 7. Invio messaggio e gestione streaming SSE
   const handleSendMessage = async (text, metadata) => {
-    if (!sessioneAttiva || isLoading) return;
+    if (isLoading) return;
 
     const aiId = Date.now() + 1;
     const userMessage = { id: metadata.timestamp, sender: 'User', text };
@@ -209,6 +221,21 @@ export default function ChatApp({ token, onLogout }) {
     setIsLoading(true);
 
     try {
+      let targetSessionId = sessioneAttiva;
+      if (!targetSessionId) {
+        targetSessionId = await creaNuovaSessione({ skipHistoryFetch: true });
+      }
+      if (!targetSessionId) {
+        setMessages(prev =>
+          prev.map(m =>
+            m.id === aiId
+              ? { ...m, text: 'Impossibile avviare la seduta con il server. Attendi qualche secondo e riprova.' }
+              : m
+          )
+        );
+        return;
+      }
+
       const response = await fetch(`${API_URL}/chat`, {
         method: 'POST',
         headers: {
@@ -220,7 +247,7 @@ export default function ChatApp({ token, onLogout }) {
           secondi_digitazione: metadata.typingDuration,
           numero_correzioni: metadata.numeroCorrezioni,
           caratteri_al_secondo: metadata.caratteriAlSecondo,
-          sessione_id: sessioneAttiva,
+          sessione_id: targetSessionId,
           modello_richiesto: modelloSelezionato
         })
       });
@@ -308,7 +335,7 @@ export default function ChatApp({ token, onLogout }) {
       <aside className={`chat-sidebar ${sidebarOpen ? 'chat-sidebar--open' : ''}`}>
         <div style={{ padding: '14px', borderBottom: '1px solid #dce8e0', display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button
-            onClick={creaNuovaSessione}
+            onClick={() => creaNuovaSessione()}
             style={{
               flex: 1,
               minHeight: '40px',

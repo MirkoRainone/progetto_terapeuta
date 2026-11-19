@@ -70,6 +70,7 @@ ALLOWED_ORIGINS = list(set([o for o in raw_origins if o != "*"] + default_origin
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=r"^https://progetto-terapeuta(?:-[a-z0-9-]+)?\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["*"],
