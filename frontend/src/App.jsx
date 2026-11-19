@@ -87,7 +87,7 @@ export default function App() {
           </header>
 
           {/* Area centrale dell'applicazione */}
-          <main style={{
+          <main className="app-main" style={{
             flex: 1,
             width: '100%',
             display: 'flex',
@@ -96,7 +96,7 @@ export default function App() {
             overflow: 'hidden',
             boxSizing: 'border-box'
           }}>
-            <ChatApp token={token} />
+            <ChatApp token={token} onLogout={handleLogout} />
           </main>
         </div>
       )}

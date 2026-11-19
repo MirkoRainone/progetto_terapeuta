@@ -4,9 +4,10 @@ import ChatInput from './ChatInput';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-export default function ChatApp({ token }) {
+export default function ChatApp({ token, onLogout }) {
   const [sessioni, setSessioni] = useState([]);
   const [sessioneAttiva, setSessioneAttiva] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
@@ -30,6 +31,10 @@ export default function ChatApp({ token }) {
       const res = await fetch(`${API_URL}/crediti`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (res.status === 401) {
+        if (onLogout) onLogout();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setCrediti(data);
@@ -40,7 +45,7 @@ export default function ChatApp({ token }) {
     } catch (err) {
       console.error('Errore caricamento crediti:', err);
     }
-  }, [token]);
+  }, [token, onLogout]);
 
   useEffect(() => {
     if (token) caricaCrediti();
@@ -52,6 +57,10 @@ export default function ChatApp({ token }) {
       const res = await fetch(`${API_URL}/sessioni`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (res.status === 401) {
+        if (onLogout) onLogout();
+        return;
+      }
       if (!res.ok) throw new Error('Errore caricamento sessioni');
       const data = await res.json();
       setSessioni(data);
@@ -64,7 +73,7 @@ export default function ChatApp({ token }) {
     } catch (err) {
       console.error('Errore sessioni:', err);
     }
-  }, [token, sessioneAttiva]);
+  }, [token, sessioneAttiva, onLogout]);
 
   useEffect(() => {
     if (token) caricaSessioni();
@@ -79,6 +88,10 @@ export default function ChatApp({ token }) {
         const res = await fetch(`${API_URL}/sessioni/${sessioneAttiva}/messaggi`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
+        if (res.status === 401) {
+          if (onLogout) onLogout();
+          return;
+        }
         if (!res.ok) throw new Error('Errore caricamento messaggi');
         const data = await res.json();
 
@@ -119,10 +132,15 @@ export default function ChatApp({ token }) {
         },
         body: JSON.stringify({ titolo })
       });
+      if (res.status === 401) {
+        if (onLogout) onLogout();
+        return;
+      }
       const nuova = await res.json();
       setSessioni(prev => [nuova, ...prev]);
       setSessioneAttiva(nuova.id);
       setMessages([]);
+      setSidebarOpen(false);
     } catch (err) {
       console.error('Errore creazione sessione:', err);
     }
@@ -138,6 +156,10 @@ export default function ChatApp({ token }) {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (res.status === 401) {
+        if (onLogout) onLogout();
+        return;
+      }
       if (res.ok) {
         const rimanenti = sessioni.filter(s => s.id !== id);
         setSessioni(rimanenti);
@@ -162,6 +184,10 @@ export default function ChatApp({ token }) {
       const res = await fetch(`${API_URL}/analytics`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
+      if (res.status === 401) {
+        if (onLogout) onLogout();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setAnalyticsData(data);
@@ -199,6 +225,10 @@ export default function ChatApp({ token }) {
         })
       });
 
+      if (response.status === 401) {
+        if (onLogout) onLogout();
+        return;
+      }
       if (!response.ok) throw new Error(`Errore Server: ${response.status}`);
 
       const reader = response.body.getReader();
@@ -221,10 +251,23 @@ export default function ChatApp({ token }) {
             break;
           }
           try {
-            const { token: receivedToken } = JSON.parse(data);
-            if (receivedToken) {
+            const parsed = JSON.parse(data);
+            if (parsed.meta) {
               setMessages(prev =>
-                prev.map(m => (m.id === aiId ? { ...m, text: m.text + receivedToken } : m))
+                prev.map(m =>
+                  m.id === aiId
+                    ? {
+                        ...m,
+                        emozione: parsed.meta.emozione,
+                        statoFisico: parsed.meta.stato_fisico
+                      }
+                    : m
+                )
+              );
+            }
+            if (parsed.token) {
+              setMessages(prev =>
+                prev.map(m => (m.id === aiId ? { ...m, text: m.text + parsed.token } : m))
               );
             }
           } catch (e) {
@@ -245,20 +288,21 @@ export default function ChatApp({ token }) {
   };
 
   return (
-    <div style={{ display: 'flex', width: '100%', maxWidth: '1000px', height: '100%', backgroundColor: '#18181b', borderRadius: '8px', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>
+    <div className="chat-container">
+      {sidebarOpen && (
+        <div
+          className="chat-sidebar-backdrop chat-sidebar-backdrop--open"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
       {/* Barra laterale sessioni */}
-      <div style={{
-        width: '240px',
-        borderRight: '1px solid #27272a',
-        backgroundColor: '#1f1f23',
-        display: 'flex',
-        flexDirection: 'column'
-      }}>
-        <div style={{ padding: '16px', borderBottom: '1px solid #27272a' }}>
+      <div className={`chat-sidebar ${sidebarOpen ? 'chat-sidebar--open' : ''}`}>
+        <div style={{ padding: '16px', borderBottom: '1px solid #27272a', display: 'flex', gap: '8px', alignItems: 'center' }}>
           <button
             onClick={creaNuovaSessione}
             style={{
-              width: '100%',
+              flex: 1,
               padding: '10px',
               backgroundColor: '#2563eb',
               color: '#fff',
@@ -275,9 +319,26 @@ export default function ChatApp({ token }) {
           >
             <span>+</span> Nuova Seduta
           </button>
+          <button
+            type="button"
+            className="mobile-only-close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Chiudi menu sedute"
+            style={{
+              padding: '8px 10px',
+              backgroundColor: '#27272a',
+              color: '#d4d4d8',
+              border: '1px solid #3f3f46',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontSize: '14px'
+            }}
+          >
+            ✕
+          </button>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '10px 8px' }}>
+        <div className="scroll-container" style={{ flex: 1, overflowY: 'auto', padding: '10px 8px' }}>
           <div style={{ fontSize: '11px', textTransform: 'uppercase', color: '#71717a', padding: '6px 8px', fontWeight: 'bold' }}>
             Storico Sedute
           </div>
@@ -286,7 +347,10 @@ export default function ChatApp({ token }) {
             return (
               <div
                 key={s.id}
-                onClick={() => setSessioneAttiva(s.id)}
+                onClick={() => {
+                  setSessioneAttiva(s.id);
+                  setSidebarOpen(false);
+                }}
                 style={{
                   padding: '10px 12px',
                   borderRadius: '6px',
@@ -326,7 +390,10 @@ export default function ChatApp({ token }) {
         {/* Pulsante Analisi Clinica */}
         <div style={{ padding: '12px', borderTop: '1px solid #27272a' }}>
           <button
-            onClick={apriAnalytics}
+            onClick={() => {
+              setSidebarOpen(false);
+              apriAnalytics();
+            }}
             style={{
               width: '100%',
               padding: '8px 12px',
@@ -349,7 +416,7 @@ export default function ChatApp({ token }) {
       </div>
 
       {/* Area Chat Principale */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', backgroundColor: '#18181b' }}>
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', backgroundColor: '#18181b' }}>
         
         {/* Barra di Selezione Modello & Crediti */}
         <div style={{
@@ -362,9 +429,27 @@ export default function ChatApp({ token }) {
           flexWrap: 'wrap',
           gap: '8px'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#a1a1aa' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#a1a1aa', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="mobile-sidebar-toggle"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Apri storico sedute"
+              style={{
+                padding: '5px 10px',
+                backgroundColor: '#27272a',
+                color: '#e4e4e7',
+                border: '1px solid #3f3f46',
+                borderRadius: '6px',
+                fontSize: '12px',
+                cursor: 'pointer',
+                gap: '4px'
+              }}
+            >
+              ☰ Sedute
+            </button>
             <span style={{ fontWeight: '500' }}>Motore AI:</span>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => setModelloSelezionato('modal')}

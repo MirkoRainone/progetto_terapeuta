@@ -87,6 +87,46 @@ export default function MessageList({ messages, isLoading }) {
             >
               {msg.text || (isLoading && !isUser ? '...' : '')}
             </div>
+            {!isUser && (msg.emozione || msg.statoFisico) && (
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: '6px',
+                marginTop: '6px',
+                padding: '0 4px'
+              }}>
+                {msg.emozione && (
+                  <span style={{
+                    fontSize: '11px',
+                    padding: '2px 8px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                    border: '1px solid rgba(59, 130, 246, 0.3)',
+                    color: '#93c5fd',
+                    fontWeight: '500'
+                  }}>
+                    🧠 {msg.emozione}
+                  </span>
+                )}
+                {msg.statoFisico && (
+                  <span style={{
+                    fontSize: '11px',
+                    padding: '2px 8px',
+                    borderRadius: '10px',
+                    backgroundColor: msg.statoFisico === 'Possibile Ansia/Blocco'
+                      ? 'rgba(245, 158, 11, 0.14)'
+                      : 'rgba(16, 185, 129, 0.12)',
+                    border: msg.statoFisico === 'Possibile Ansia/Blocco'
+                      ? '1px solid rgba(245, 158, 11, 0.35)'
+                      : '1px solid rgba(16, 185, 129, 0.3)',
+                    color: msg.statoFisico === 'Possibile Ansia/Blocco' ? '#fbbf24' : '#6ee7b7',
+                    fontWeight: '500'
+                  }}>
+                    ⌨️ {msg.statoFisico}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         );
       })}

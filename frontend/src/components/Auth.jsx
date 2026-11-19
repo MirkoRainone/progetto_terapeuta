@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
@@ -8,7 +8,23 @@ export default function Auth({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [caricamento, setCaricamento] = useState(false);
+  const [showWakeupNotice, setShowWakeupNotice] = useState(false);
   const [errore, setErrore] = useState('');
+
+  // Pre-risveglio silenzioso del backend su Render (cold start free tier)
+  useEffect(() => {
+    fetch(`${API_URL}/health`).catch(() => {});
+  }, []);
+
+  // Avviso visivo se il server impiega piu' di 3 secondi (wake-up)
+  useEffect(() => {
+    if (!caricamento) return undefined;
+    const timer = setTimeout(() => setShowWakeupNotice(true), 3000);
+    return () => {
+      clearTimeout(timer);
+      setShowWakeupNotice(false);
+    };
+  }, [caricamento]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -198,6 +214,18 @@ export default function Auth({ onLoginSuccess }) {
         >
           {caricamento ? 'Elaborazione in corso...' : (isLogin ? 'Accedi' : 'Registrati')}
         </button>
+
+        {caricamento && showWakeupNotice && (
+          <p style={{
+            fontSize: '12px',
+            color: '#93c5fd',
+            textAlign: 'center',
+            margin: '4px 0 0 0',
+            lineHeight: '1.4'
+          }}>
+            ⏳ Risveglio del server cloud Render in corso (può richiedere ~30 secondi al primo accesso)...
+          </p>
+        )}
       </form>
 
       <button 

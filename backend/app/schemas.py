@@ -1,39 +1,39 @@
 from datetime import datetime
-from typing import List, Optional
-from pydantic import BaseModel, EmailStr
+from typing import Optional
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 # ==========================================
 # 1. SCHEMI AUTENTICAZIONE & UTENTE
 # ==========================================
 
-# Schema per la registrazione di un nuovo utente
-class UtenteRegistrazione(BaseModel):
-    nome: str
-    email: EmailStr
-    password: str
-    eta: Optional[int] = None
-    genere: Optional[str] = None
-    note_cliniche: Optional[str] = None
 
-# Schema per la richiesta di Login
+class UtenteRegistrazione(BaseModel):
+    nome: str = Field(..., min_length=1, max_length=100)
+    email: EmailStr
+    password: str = Field(..., min_length=6, max_length=128)
+    eta: Optional[int] = Field(default=None, ge=0, le=120)
+    genere: Optional[str] = Field(default=None, max_length=50)
+    note_cliniche: Optional[str] = Field(default=None, max_length=2000)
+
+
 class UtenteLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=1, max_length=128)
 
-# Schema per la risposta con il Token JWT
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
-# Schema generico per la creazione utente (retrocompatibilità)
-class UtenteCreate(BaseModel):
-    nome: str
-    email: Optional[EmailStr] = None
-    eta: Optional[int] = None
-    genere: Optional[str] = None
-    note_cliniche: Optional[str] = None
 
-# Schema per la restituzione del profilo utente (senza password!)
+class UtenteCreate(BaseModel):
+    nome: str = Field(..., min_length=1, max_length=100)
+    email: Optional[EmailStr] = None
+    eta: Optional[int] = Field(default=None, ge=0, le=120)
+    genere: Optional[str] = Field(default=None, max_length=50)
+    note_cliniche: Optional[str] = Field(default=None, max_length=2000)
+
+
 class UtenteResponse(BaseModel):
     id: int
     nome: str
@@ -43,17 +43,17 @@ class UtenteResponse(BaseModel):
     note_cliniche: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==========================================
 # 2. SCHEMI SESSIONE
 # ==========================================
 
+
 class SessioneCreate(BaseModel):
-    
-    titolo: Optional[str] = "Nuova Sessione Terapeutica"
+    titolo: Optional[str] = Field(default="Nuova Sessione Terapeutica", max_length=150)
+
 
 class SessioneResponse(BaseModel):
     id: int
@@ -61,22 +61,23 @@ class SessioneResponse(BaseModel):
     titolo: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==========================================
 # 3. SCHEMI MESSAGGIO / CHAT
 # ==========================================
 
+
 class PacchettoMessaggio(BaseModel):
-    testo_messaggio: str
-    secondi_digitazione: float
-    numero_correzioni: int
-    caratteri_al_secondo: float
-    utente_id: Optional[int] = 1   # Reso opzionale per il recupero via Token JWT
+    testo_messaggio: str = Field(..., min_length=1, max_length=3000)
+    secondi_digitazione: float = Field(..., ge=0.0)
+    numero_correzioni: int = Field(..., ge=0)
+    caratteri_al_secondo: float = Field(..., ge=0.0)
+    utente_id: Optional[int] = 1
     sessione_id: int
-    modello_richiesto: Optional[str] = "modal"  # "modal" o "groq"
+    modello_richiesto: Optional[str] = "modal"
+
 
 class MessaggioResponse(BaseModel):
     id: int
@@ -88,18 +89,19 @@ class MessaggioResponse(BaseModel):
     modello_usato: Optional[str] = "modal"
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ==========================================
 # 4. SCHEMA ANALITICA / CLINICA & CREDITI
 # ==========================================
 
+
 class TrendEmotivoUtente(BaseModel):
     totale_messaggi: int
     percentuale_ansia: float
     emozione_prevalente: str
+
 
 class StatoCreditiResponse(BaseModel):
     crediti_modal_totali: int = 3

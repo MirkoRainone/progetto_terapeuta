@@ -1,8 +1,12 @@
-torch
-transformers==4.33.0
-sentencepiece
-tokenizers
-protobuf
+# Dipendenze ML leggere compatibili con Render Free Tier (512 MB RAM)
+# Le dipendenze pesanti (torch, transformers, sentencepiece, tokenizers, protobuf)
+# vengono usate automaticamente in locale se installate insieme a model.safetensors,
+# evitando di appesantire di ~2.5 GB il container cloud.
+# torch
+# transformers==4.33.0
+# sentencepiece
+# tokenizers
+# protobuf
 scikit-learn
 joblib
 numpy
