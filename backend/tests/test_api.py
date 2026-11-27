@@ -71,6 +71,10 @@ def test_health_check_and_security_headers():
     assert "Strict-Transport-Security" in res.headers
     assert "Referrer-Policy" in res.headers
 
+    # Verifica supporto HEAD /health per monitor esterni (es. UptimeRobot)
+    res_head = client.head("/health")
+    assert res_head.status_code == 200
+
 
 def test_auth_flow():
     payload_reg = {

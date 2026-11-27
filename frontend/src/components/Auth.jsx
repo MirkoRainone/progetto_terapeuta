@@ -36,16 +36,30 @@ export default function Auth({ onLoginSuccess }) {
       ? { email, password }
       : { nome, email, password };
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45000);
+
     try {
       const response = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
+        body: JSON.stringify(payload),
+        signal: controller.signal
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        if (Array.isArray(data.detail)) {
+          const messaggi = data.detail.map((errItem) => {
+            const campo = errItem.loc?.[errItem.loc.length - 1];
+            if (campo === 'email') return "Inserisci un indirizzo email valido (es. nome@dominio.it).";
+            if (campo === 'password') return 'La password deve contenere almeno 6 caratteri.';
+            if (campo === 'nome') return 'Inserisci un nome o pseudonimo valido.';
+            return errItem.msg;
+          });
+          throw new Error(messaggi.join(' '));
+        }
         throw new Error(data.detail || 'Si è verificato un errore');
       }
 
@@ -58,8 +72,13 @@ export default function Auth({ onLoginSuccess }) {
         setIsLogin(true);
       }
     } catch (err) {
-      setErrore(err.message || 'Errore di connessione al server');
+      if (err.name === 'AbortError') {
+        setErrore('Il server non risponde (timeout). Verifica che il backend su Render e il database su Supabase siano attivi.');
+      } else {
+        setErrore(err.message || 'Errore di connessione al server');
+      }
     } finally {
+      clearTimeout(timeoutId);
       setCaricamento(false);
     }
   };
@@ -197,13 +216,14 @@ export default function Auth({ onLoginSuccess }) {
 
         <div>
           <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#3e544b', marginBottom: '6px' }}>
-            Password
+            {isLogin ? 'Password' : 'Password (min. 6 caratteri)'}
           </label>
           <input
             type="password"
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            minLength={isLogin ? undefined : 6}
             required
             style={{
               width: '100%',

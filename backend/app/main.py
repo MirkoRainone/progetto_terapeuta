@@ -9,7 +9,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func
+from sqlalchemy import func, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -46,7 +47,12 @@ MODAL_ENDPOINT_URL = os.getenv("MODAL_ENDPOINT_URL", "")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 
-models.Base.metadata.create_all(bind=engine)
+try:
+    models.Base.metadata.create_all(bind=engine)
+except Exception as db_init_err:
+    security_logger.error(
+        f"AVVIO SENZA DB (database in pausa o non raggiungibile): {db_init_err}"
+    )
 
 app = FastAPI(
     title="Backend Terapeuta AI - API Clinica",
@@ -82,13 +88,21 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 
 # ---------------------------------------------------------
-# 2. ENDPOINT DI HEALTH E DIAGNOSTICA
+# 2. ENDPOINT DI HEALTH E DIAGNOSTICA (COMPATIBILE UPTIMEROBOT GET/HEAD + KEEP-ALIVE DB)
 # ---------------------------------------------------------
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health_check():
+    db_status = "connected"
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception as db_err:
+        db_status = "disconnected"
+        security_logger.warning(f"HEALTH CHECK DB NON RAGGIUNGIBILE: {db_err}")
+
     return {
         "status": "online",
-        "database": "connected",
+        "database": db_status,
         "random_forest_attivo": modello_rf is not None,
         "bert_attivo": bert_o_nlp_attivo,
         "classificatore_emotivo_tipo": (
@@ -98,6 +112,19 @@ def health_check():
         ),
         "modal_endpoint_configurato": bool(MODAL_ENDPOINT_URL),
     }
+
+
+@app.exception_handler(OperationalError)
+async def db_operational_error_handler(request: Request, exc: OperationalError):
+    from fastapi.responses import JSONResponse
+
+    security_logger.error(f"ERRORE CONNESSIONE DATABASE: {exc}")
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "Database cloud non raggiungibile (verifica che il progetto Supabase non sia in pausa)."
+        },
+    )
 
 
 # ---------------------------------------------------------
