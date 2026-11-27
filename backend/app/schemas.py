@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # ==========================================
 # 1. SCHEMI AUTENTICAZIONE & UTENTE
@@ -9,15 +9,15 @@ from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 class UtenteRegistrazione(BaseModel):
     nome: str = Field(..., min_length=1, max_length=100)
-    email: EmailStr
-    password: str = Field(..., min_length=6, max_length=128)
+    email: str = Field(..., min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
+    password: str = Field(..., min_length=1, max_length=128)
     eta: Optional[int] = Field(default=None, ge=0, le=120)
     genere: Optional[str] = Field(default=None, max_length=50)
     note_cliniche: Optional[str] = Field(default=None, max_length=2000)
 
 
 class UtenteLogin(BaseModel):
-    email: EmailStr
+    email: str = Field(..., min_length=3, max_length=254, pattern=r"^[^@\s]+@[^@\s]+$")
     password: str = Field(..., min_length=1, max_length=128)
 
 
@@ -28,7 +28,7 @@ class TokenResponse(BaseModel):
 
 class UtenteCreate(BaseModel):
     nome: str = Field(..., min_length=1, max_length=100)
-    email: Optional[EmailStr] = None
+    email: Optional[str] = None
     eta: Optional[int] = Field(default=None, ge=0, le=120)
     genere: Optional[str] = Field(default=None, max_length=50)
     note_cliniche: Optional[str] = Field(default=None, max_length=2000)
@@ -37,7 +37,7 @@ class UtenteCreate(BaseModel):
 class UtenteResponse(BaseModel):
     id: int
     nome: str
-    email: Optional[EmailStr] = None
+    email: Optional[str] = None
     eta: Optional[int] = None
     genere: Optional[str] = None
     note_cliniche: Optional[str] = None

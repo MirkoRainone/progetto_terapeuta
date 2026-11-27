@@ -2,6 +2,27 @@ import { useState, useEffect } from 'react';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
+function estraiMessaggioErrore(data) {
+  if (!data) return 'Si è verificato un errore';
+  const detail = data.detail;
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) {
+    const messaggi = detail.map((errItem) => {
+      if (typeof errItem === 'string') return errItem;
+      const campo = errItem?.loc?.[errItem.loc.length - 1];
+      if (campo === 'email') return "Inserisci un indirizzo email valido (es. nome@dominio.it).";
+      if (campo === 'password') return 'Inserisci una password valida.';
+      if (campo === 'nome') return 'Inserisci un nome o pseudonimo valido.';
+      return errItem?.msg || 'Dati non validi';
+    });
+    return messaggi.join(' ');
+  }
+  if (detail && typeof detail === 'object') {
+    return detail.message || detail.msg || JSON.stringify(detail);
+  }
+  return 'Si è verificato un errore';
+}
+
 export default function Auth({ onLoginSuccess }) {
   const [isLogin, setIsLogin] = useState(true);
   const [nome, setNome] = useState('');
@@ -50,17 +71,7 @@ export default function Auth({ onLoginSuccess }) {
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
-        if (Array.isArray(data.detail)) {
-          const messaggi = data.detail.map((errItem) => {
-            const campo = errItem.loc?.[errItem.loc.length - 1];
-            if (campo === 'email') return "Inserisci un indirizzo email valido (es. nome@dominio.it).";
-            if (campo === 'password') return 'La password deve contenere almeno 6 caratteri.';
-            if (campo === 'nome') return 'Inserisci un nome o pseudonimo valido.';
-            return errItem.msg;
-          });
-          throw new Error(messaggi.join(' '));
-        }
-        throw new Error(data.detail || 'Si è verificato un errore');
+        throw new Error(estraiMessaggioErrore(data));
       }
 
       if (isLogin) {
@@ -68,8 +79,21 @@ export default function Auth({ onLoginSuccess }) {
         sessionStorage.setItem('token', data.access_token);
         onLoginSuccess(data.access_token);
       } else {
-        alert("Registrazione completata con successo! Ora puoi effettuare l'accesso.");
-        setIsLogin(true);
+        // Accesso automatico subito dopo la registrazione
+        const loginResponse = await fetch(`${API_URL}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password }),
+          signal: controller.signal
+        });
+        const loginData = await loginResponse.json().catch(() => ({}));
+        if (!loginResponse.ok || !loginData.access_token) {
+          setIsLogin(true);
+          throw new Error(estraiMessaggioErrore(loginData));
+        }
+        localStorage.removeItem('token');
+        sessionStorage.setItem('token', loginData.access_token);
+        onLoginSuccess(loginData.access_token);
       }
     } catch (err) {
       if (err.name === 'AbortError') {
@@ -216,14 +240,13 @@ export default function Auth({ onLoginSuccess }) {
 
         <div>
           <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#3e544b', marginBottom: '6px' }}>
-            {isLogin ? 'Password' : 'Password (min. 6 caratteri)'}
+            Password
           </label>
           <input
             type="password"
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            minLength={isLogin ? undefined : 6}
             required
             style={{
               width: '100%',
