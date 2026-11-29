@@ -37,10 +37,10 @@ export default function Auth({ onLoginSuccess }) {
     fetch(`${API_URL}/health`).catch(() => {});
   }, []);
 
-  // Avviso visivo se il server impiega piu' di 3 secondi (wake-up)
+  // Avviso visivo se il server impiega piu' di 6.5 secondi (vero cold start)
   useEffect(() => {
     if (!caricamento) return undefined;
-    const timer = setTimeout(() => setShowWakeupNotice(true), 3000);
+    const timer = setTimeout(() => setShowWakeupNotice(true), 6500);
     return () => {
       clearTimeout(timer);
       setShowWakeupNotice(false);

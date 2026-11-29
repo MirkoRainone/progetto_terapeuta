@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Set, Tuple
 import asyncio
+import hashlib
 import os
 import uuid
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, text
@@ -199,26 +200,46 @@ def pulisci_demo_scaduti(db: Session) -> None:
         db.commit()
 
 
+_verified_pwd_cache: Set[Tuple[str, str]] = set()
+
+
+def verifica_password_veloce(password_in_chiaro: str, password_hash: str) -> bool:
+    """Cache in-memory post-bcrypt per ridurre il carico CPU (0.1 vCPU su Render Free)."""
+    pwd_sha = hashlib.sha256(password_in_chiaro.encode("utf-8")).hexdigest()
+    chiave = (password_hash, pwd_sha)
+    if chiave in _verified_pwd_cache:
+        return True
+    if verifica_password(password_in_chiaro, password_hash):
+        if len(_verified_pwd_cache) > 1000:
+            _verified_pwd_cache.clear()
+        _verified_pwd_cache.add(chiave)
+        return True
+    return False
+
+
+def pulisci_demo_scaduti_bg() -> None:
+    try:
+        with SessionLocal() as db_bg:
+            pulisci_demo_scaduti(db_bg)
+    except Exception as cleanup_err:
+        security_logger.warning(f"PULIZIA DEMO SCADUTI FALLITA: {cleanup_err}")
+
+
 @app.post("/login", response_model=schemas.TokenResponse)
 def login(
     credenziali: schemas.UtenteLogin,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
     verifica_rate_limit(request, max_richieste=15, finestra_secondi=60, scope="login")
     client_ip = get_client_ip(request)
     utente = db.query(models.Utente).filter(models.Utente.email == credenziali.email).first()
-    if not utente or not verifica_password(credenziali.password, utente.password_hash):
+    if not utente or not verifica_password_veloce(credenziali.password, utente.password_hash):
         security_logger.warning(f"LOGIN FALLITO | IP: {client_ip} | Email: {credenziali.email}")
         raise HTTPException(status_code=400, detail="Email o password errati")
 
     if utente.email and utente.email.lower() == DEMO_EMAIL:
-        try:
-            pulisci_demo_scaduti(db)
-        except Exception as cleanup_err:
-            db.rollback()
-            security_logger.warning(f"PULIZIA DEMO SCADUTI FALLITA: {cleanup_err}")
-
         email_effimera = f"{EPHEMERAL_DEMO_PREFIX}{uuid.uuid4().hex[:12]}{EPHEMERAL_DEMO_DOMAIN}"
         utente_effimero = models.Utente(
             nome=utente.nome,
@@ -230,19 +251,21 @@ def login(
         )
         db.add(utente_effimero)
         db.flush()
+        effimero_id = utente_effimero.id
 
         sessione_iniziale = models.Sessione(
-            utente_id=utente_effimero.id,
+            utente_id=effimero_id,
             titolo=f"Seduta del {datetime.now().strftime('%d/%m %H:%M')}",
         )
         db.add(sessione_iniziale)
         db.commit()
-        db.refresh(utente_effimero)
+
+        background_tasks.add_task(pulisci_demo_scaduti_bg)
 
         security_logger.info(
-            f"LOGIN DEMO ISOLATO | IP: {client_ip} | Utente ID: {utente_effimero.id} | Email: {email_effimera}"
+            f"LOGIN DEMO ISOLATO | IP: {client_ip} | Utente ID: {effimero_id} | Email: {email_effimera}"
         )
-        access_token = crea_token_accesso(data={"sub": str(utente_effimero.id)})
+        access_token = crea_token_accesso(data={"sub": str(effimero_id)})
         return {"access_token": access_token, "token_type": "bearer"}
 
     security_logger.info(

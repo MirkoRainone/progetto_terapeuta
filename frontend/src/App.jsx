@@ -28,6 +28,16 @@ export default function App() {
     }
   }, [token]);
 
+  // Heartbeat keep-alive ogni 4 minuti finche' l'app e' aperta nel browser
+  useEffect(() => {
+    const pingBackend = () => {
+      fetch(`${API_URL}/health?t=${Date.now()}`).catch(() => {});
+    };
+    pingBackend();
+    const intervalId = setInterval(pingBackend, 240000);
+    return () => clearInterval(intervalId);
+  }, []);
+
   useEffect(() => {
     if (!checkingAuth) return undefined;
     const savedToken = sessionStorage.getItem('token');

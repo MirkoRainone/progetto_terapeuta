@@ -1,0 +1,15 @@
+name: Keep Backend Warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping-render:
+    name: Ping Render & Supabase Keep-Alive
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send GET request to /health
+        run: |
+          curl -fsS --max-time 60 -H "Cache-Control: no-cache" "https://progetto-terapeuta.onrender.com/health?t=$(date +%s)"
