@@ -29,7 +29,7 @@ class GenerationRequest(BaseModel):
     user_message: str
 
 
-MAX_HISTORY_MESSAGES = 8  # ultimi N messaggi: meno prompt = risposta piu' rapida
+MAX_HISTORY_MESSAGES = 6  # ultimi N messaggi: meno prompt = risposta piu' rapida e completa
 
 
 @app.cls(
@@ -61,7 +61,7 @@ class TerapeutaModel:
 
         self.llm = Llama(
             model_path=model_path,
-            n_ctx=2048,
+            n_ctx=4096,
             n_gpu_layers=-1,
             n_batch=512,
             flash_attn=True,
@@ -85,7 +85,7 @@ class TerapeutaModel:
                 top_p=0.9,
                 repeat_penalty=1.15,
                 stop=["<|eot_id|>"],
-                max_tokens=1024,
+                max_tokens=1536,
                 stream=True,
             ):
                 delta = chunk["choices"][0]["delta"].get("content")

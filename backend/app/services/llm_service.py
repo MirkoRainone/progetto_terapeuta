@@ -20,7 +20,7 @@ def costruisci_system_prompt(emozione_ita: str, stato_fisico: str, in_crisi: boo
         f"Dall'analisi dell'ultimo messaggio è emerso uno stato emotivo di: '{emozione_ita}', "
         f"mentre l'analisi comportamentale della digitazione indica: '{stato_fisico}'. "
         "Calibra il tono mostrando accoglienza e validazione emotiva. Non menzionare i dati tecnici o metriche all'utente. "
-        "Rispondi in italiano in modo chiaro, naturale e sintetico, assicurandoti di completare sempre tutte le frasi e i pensieri prima di terminare."
+        "Rispondi in italiano in modo chiaro, naturale e sintetico (massimo 2-3 brevi paragrafi), chiudendo sempre l'ultima frase con punteggiatura completa."
     )
 
     if in_crisi:
@@ -77,7 +77,7 @@ async def genera_stream_sse(
                     "model": groq_model,
                     "messages": groq_messages,
                     "temperature": 0.7,
-                    "max_tokens": 1500,
+                    "max_tokens": 4096,
                     "stream": True,
                 }
 
