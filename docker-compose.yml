@@ -11,7 +11,7 @@ services:
       - SECRET_KEY=${SECRET_KEY:-chiave_segreta_sviluppo_predefinita_cambiala_in_produzione}
       - MODAL_ENDPOINT_URL=${MODAL_ENDPOINT_URL:-}
       - GEMINI_API_KEY=${GEMINI_API_KEY:-}
-      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-2.5-flash}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.8-flash}
       - GROQ_API_KEY=${GROQ_API_KEY:-}
       - GROQ_MODEL=${GROQ_MODEL:-qwen/qwen3.8-27b}
       - CORS_ORIGINS=http://localhost:5173,http://localhost:3000,http://127.0.0.1:5173

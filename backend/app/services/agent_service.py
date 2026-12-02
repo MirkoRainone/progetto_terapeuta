@@ -1,4 +1,4 @@
-"""Mini Agent Harness clinico (Agentic RAG) su Gemini 2.5 Flash (con fallback Groq) e tool calling nativo."""
+"""Mini Agent Harness clinico (Agentic RAG) su Gemini 3.8 Flash (con fallback Groq) e tool calling nativo."""
 
 import asyncio
 from datetime import datetime
@@ -223,7 +223,7 @@ async def esegui_agente_stream_sse(
     groq_api_key: str,
     groq_model: str,
     gemini_api_key: str = "",
-    gemini_model: str = "gemini-2.5-flash",
+    gemini_model: str = "gemini-3.8-flash",
 ) -> AsyncGenerator[str, None]:
     """Orchestra il loop dell'Agente Clinico (RAG + Memoria + Tool Calling) e invia SSE al frontend."""
     tokens: List[str] = []
@@ -303,7 +303,7 @@ async def esegui_agente_stream_sse(
                     "tools": AGENT_TOOLS,
                     "tool_choice": "auto",
                     "temperature": 0.4,
-                    "max_tokens": 1024,
+                    "max_tokens": 2048,
                     "stream": False,
                 }
                 try:
@@ -314,6 +314,10 @@ async def esegui_agente_stream_sse(
                     )
                     resp.raise_for_status()
                 except httpx.HTTPStatusError as http_err:
+                    err_body = (http_err.response.text or "")[:500]
+                    print(
+                        f"Errore HTTP Agente step (model={target_model}, status={http_err.response.status_code}): {err_body}"
+                    )
                     # Fallback RAG deterministico se il provider restituisce 400 sul tool calling
                     if http_err.response.status_code == 400:
                         protocolli_fb = cerca_protocolli_clinici(
@@ -337,7 +341,7 @@ async def esegui_agente_stream_sse(
                 tool_calls = message.get("tool_calls") or []
 
                 if tool_calls:
-                    # Preserva integralmente extra_content / thought_signature richiesti da Gemini 2.5
+                    # Preserva integralmente extra_content / thought_signature richiesti da Gemini 3.8
                     assistant_msg = dict(message)
                     assistant_msg["role"] = "assistant"
                     if assistant_msg.get("content") is None:
@@ -415,15 +419,23 @@ async def esegui_agente_stream_sse(
                     headers=headers,
                     json=stream_payload,
                 ) as r:
+                    if r.status_code >= 400:
+                        err_body = (await r.aread()).decode("utf-8", errors="ignore")[:500]
+                        print(
+                            f"Errore HTTP Agente stream (model={target_model}, status={r.status_code}): {err_body}"
+                        )
                     r.raise_for_status()
                     async for line in r.aiter_lines():
-                        if not line.startswith("data: "):
+                        if not line.startswith("data:"):
                             continue
-                        line_data = line[6:].strip()
+                        line_data = line[5:].strip()
+                        if not line_data:
+                            continue
                         if line_data == "[DONE]":
                             break
                         chunk = json.loads(line_data)
-                        delta = chunk.get("choices", [{}])[0].get("delta", {}).get("content")
+                        choices = chunk.get("choices") or []
+                        delta = choices[0].get("delta", {}).get("content") if choices else None
                         if delta:
                             tokens.append(delta)
                             yield f"data: {json.dumps({'token': delta})}\n\n"

@@ -26,7 +26,7 @@ export default function ChatApp({ token, onLogout }) {
     gemini_configurato: true,
     groq_configurato: true,
     modal_configurato: true,
-    groq_model_name: 'gemini-2.5-flash'
+    groq_model_name: 'gemini-3.8-flash'
   });
 
   // 1. Carica lo stato dei crediti per l'utente
@@ -565,7 +565,7 @@ export default function ChatApp({ token, onLogout }) {
                   gap: '6px'
                 }}
               >
-                <span>✨ Gemini 2.5 Flash</span>
+                <span>✨ Gemini 3.8 Flash</span>
                 <span style={{
                   padding: '1px 7px',
                   borderRadius: '999px',

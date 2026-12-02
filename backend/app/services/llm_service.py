@@ -1,4 +1,4 @@
-"""Servizio di orchestrazione LLM multi-provider (Gemini 2.5 Flash / Modal GPU / Groq fallback) e streaming SSE."""
+"""Servizio di orchestrazione LLM multi-provider (Gemini 3.8 Flash / Modal GPU / Groq fallback) e streaming SSE."""
 
 import json
 from typing import AsyncGenerator, Dict, List
@@ -58,7 +58,7 @@ async def genera_stream_sse(
     groq_model: str,
     modal_endpoint_url: str,
     gemini_api_key: str = "",
-    gemini_model: str = "gemini-2.5-flash",
+    gemini_model: str = "gemini-3.8-flash",
 ) -> AsyncGenerator[str, None]:
     """Genera lo streaming SSE inviando prima i metadati ML e poi i token del modello LLM."""
     tokens: List[str] = []
@@ -95,7 +95,7 @@ async def genera_stream_sse(
 
             if not target_key:
                 fallback = (
-                    "Nota: GEMINI_API_KEY non è configurata nelle variabili d'ambiente per usare Gemini 2.5 Flash."
+                    "Nota: GEMINI_API_KEY non è configurata nelle variabili d'ambiente per usare Gemini 3.8 Flash."
                 )
                 tokens.append(fallback)
                 yield f"data: {json.dumps({'token': fallback})}\n\n"
@@ -123,15 +123,23 @@ async def genera_stream_sse(
                         },
                         json=llm_payload,
                     ) as r:
+                        if r.status_code >= 400:
+                            err_body = (await r.aread()).decode("utf-8", errors="ignore")[:500]
+                            print(
+                                f"Errore HTTP LLM ({provider_effettivo}, model={target_model}, status={r.status_code}): {err_body}"
+                            )
                         r.raise_for_status()
                         async for line in r.aiter_lines():
-                            if not line.startswith("data: "):
+                            if not line.startswith("data:"):
                                 continue
-                            line_data = line[6:].strip()
+                            line_data = line[5:].strip()
+                            if not line_data:
+                                continue
                             if line_data == "[DONE]":
                                 break
                             chunk = json.loads(line_data)
-                            delta = chunk.get("choices", [{}])[0].get("delta", {}).get("content")
+                            choices = chunk.get("choices") or []
+                            delta = choices[0].get("delta", {}).get("content") if choices else None
                             if delta:
                                 tokens.append(delta)
                                 yield f"data: {json.dumps({'token': delta})}\n\n"
