@@ -1,0 +1,161 @@
+[
+  {
+    "id": "respirazione_4_7_8",
+    "titolo": "Respirazione Diaframmatica 4-7-8",
+    "categoria_emotiva": "Ansia/Paura",
+    "tags": ["ansia", "respiro", "tachicardia", "agitazione", "panico", "calma", "rilassamento"],
+    "quando_usarlo": "Quando si avverte attivazione fisiologica acuta, respiro corto, tensione al petto o difficolta' a calmarsi prima di dormire.",
+    "passi_pratici": [
+      "Appoggia la punta della lingua dietro gli incisivi superiori ed espira completamente dalla bocca.",
+      "Inspira lentamente dal naso contando mentalmente fino a 4 secondi.",
+      "Trattieni il respiro in modo morbido e senza forzare contando fino a 7 secondi.",
+      "Espira lentamente e con un soffio leggero dalla bocca per 8 secondi.",
+      "Ripeti il ciclo 4 volte concentrandoti sul movimento dell'addome invece che del torace."
+    ]
+  },
+  {
+    "id": "grounding_5_4_3_2_1",
+    "titolo": "Grounding Sensoriale 5-4-3-2-1",
+    "categoria_emotiva": "Ansia/Paura",
+    "tags": ["panico", "derealizzazione", "sopraffazione", "pensieri intrusivi", "presente", "ancoraggio"],
+    "quando_usarlo": "Durante picchi di ansia intensa, attacchi di panico o quando i pensieri corrono troppo velocemente nel futuro.",
+    "passi_pratici": [
+      "Nomina mentalmente 5 cose che puoi vedere intorno a te, notando colori o dettagli.",
+      "Nota 4 sensazioni fisiche tattili (i piedi a terra, il tessuto dei vestiti, la sedia).",
+      "Ascolta 3 suoni distinti presenti nell'ambiente vicino o lontano.",
+      "Individua 2 odori nell'aria (o ricorda due profumi familiari che ti rilassano).",
+      "Percepisci 1 sapore in bocca o fai un sorso d'acqua portando attenzione al contatto."
+    ]
+  },
+  {
+    "id": "box_breathing",
+    "titolo": "Respirazione Quadrata (Box Breathing 4-4-4-4)",
+    "categoria_emotiva": "Ansia/Paura",
+    "tags": ["lavoro", "esame", "colloquio", "performance", "concentrazione", "stress", "blocco"],
+    "quando_usarlo": "Prima di un colloquio, esame, riunione impegnativa o quando lo stress lavorativo blocca la lucidita'.",
+    "passi_pratici": [
+      "Siediti con la schiena dritta ma rilassata e lascia cadere le spalle.",
+      "Inspira dal naso per 4 secondi visualizzando il primo lato di un quadrato.",
+      "Mantieni i polmoni pieni per 4 secondi (secondo lato del quadrato).",
+      "Espira in modo costante per 4 secondi (terzo lato) e resta a polmoni vuoti senza sforzo per 4 secondi (quarto lato).",
+      "Esegui 4 cicli completi prima di riprendere l'attivita'."
+    ]
+  },
+  {
+    "id": "ristrutturazione_cognitiva_abc",
+    "titolo": "Ristrutturazione Cognitiva (Modello ABC)",
+    "categoria_emotiva": "Ansia/Paura",
+    "tags": ["catastrofismo", "paura di sbagliare", "impostore", "giudizio", "pensieri automatici", "cbt"],
+    "quando_usarlo": "In presenza di pensieri catastrofici ('non ce la faro' mai'), paura del giudizio o sindrome dell'impostore.",
+    "passi_pratici": [
+      "A (Evento attivante): descrivi i fatti concreti senza interpretazioni ('Ho ricevuto una critica su un report').",
+      "B (Pensiero automatico): identifica la frase che ti dici ('Significa che non sono capace e perdero' tutto').",
+      "Esamina le prove a favore e le prove contrarie a questo pensiero come fossi un osservatore esterno.",
+      "Formula un pensiero alternativo realistico ed equilibrato ('Un errore su un singolo compito non cancella le mie competenze').",
+      "C (Nuova risposta emotiva): osserva come cambia l'intensita' dell'ansia con la nuova prospettiva."
+    ]
+  },
+  {
+    "id": "defusione_cognitiva_act",
+    "titolo": "Defusione Cognitiva (Tecnica ACT)",
+    "categoria_emotiva": "Ansia/Paura",
+    "tags": ["rimuginio", "pensieri ossessivi", "autocritica", "mente", "distacco", "act"],
+    "quando_usarlo": "Quando ci si sente intrappolati dentro un pensiero negativo ripetitivo trattandolo come verita' assoluta.",
+    "passi_pratici": [
+      "Riconosci il pensiero ricorrente (es. 'Non valgo abbastanza').",
+      "Aggiungi davanti la formula: 'Sto avendo il pensiero che...' oppure 'La mia mente mi sta raccontando che...'.",
+      "Osserva il pensiero come una scritta su una nuvola o una foglia che scorre su un ruscello, senza doverla combattere ne' obbedirle.",
+      "Riporta l'attenzione a un'azione piccola e coerente coi tuoi valori nel momento presente."
+    ]
+  },
+  {
+    "id": "autocompassione_cft",
+    "titolo": "Pausa di Autocompassione (CFT)",
+    "categoria_emotiva": "Vergogna/Senso di Colpa",
+    "tags": ["colpa", "vergogna", "errore", "inadeguatezza", "perfezionismo", "autocritica"],
+    "quando_usarlo": "Quando prevalgono senso di colpa, vergogna, fallimento percepito o un dialogo interiore punitivo.",
+    "passi_pratici": [
+      "Consapevolezza: riconosci ad alta voce o mentalmente 'Questo e' un momento di difficolta', senza minimizzarlo.",
+      "Umanita' condivisa: ricorda che sbagliare e sentirsi vulnerabili fa parte dell'esperienza umana comune, non sei un'eccezione difettosa.",
+      "Gentilezza: chiediti cosa diresti con calore a un caro amico nella tua stessa situazione, e rivolgi esattamente quelle parole a te stesso.",
+      "Appoggia una mano sul petto o sulle spalle per inviare un segnale fisico di sicurezza."
+    ]
+  },
+  {
+    "id": "attivazione_comportamentale",
+    "titolo": "Attivazione Comportamentale a Micro-Passi",
+    "categoria_emotiva": "Tristezza/Sconforto",
+    "tags": ["tristezza", "apatia", "burnout", "stanchezza", "blocco", "nessuna voglia", "demotivazione"],
+    "quando_usarlo": "Nei momenti di umore basso, esaurimento, apatia o quando l'azione viene rimandata in attesa che torni la motivazione.",
+    "passi_pratici": [
+      "Non aspettare di sentirti motivato: l'azione precede spesso la motivazione, non il contrario.",
+      "Scegli una micro-azione da massimo 5 minuti (es. aprire la finestra, bere un bicchiere d'acqua, scrivere 3 righe, fare una breve camminata).",
+      "Applica la regola dei 5 minuti: concediti il permesso di fermarti dopo 5 minuti se non te la senti ancora.",
+      "Registra il piccolo passo compiuto senza svalutarlo ('Oggi ho fatto questo nonostante la fatica')."
+    ]
+  },
+  {
+    "id": "worry_time_rimuginio",
+    "titolo": "Contenimento del Rimuginio (Worry Time)",
+    "categoria_emotiva": "Ansia/Paura",
+    "tags": ["preoccupazione", "rimuginio", "notte", "pensare troppo", "controllo", "staccare"],
+    "quando_usarlo": "Quando le preoccupazioni invadono tutta la giornata o impediscono di staccare la mente dal lavoro la sera.",
+    "passi_pratici": [
+      "Stabilisci un appuntamento fisso giornaliero di 15 minuti per preoccuparti (es. alle 18:30, non prima di dormire).",
+      "Quando arriva un pensiero ansioso fuori orario, annotalo brevemente su carta o telefono e rimandalo all'orario fissato.",
+      "Durante i 15 minuti, dividi i problemi tra quelli sotto il tuo controllo diretto (scegli 1 azione) e quelli fuori controllo (lascia andare).",
+      "Allo scadere del timer, cambia subito stanza o attivita' pratica."
+    ]
+  },
+  {
+    "id": "comunicazione_assertiva_cnv",
+    "titolo": "Comunicazione Assertiva (Schema CNV / DESC)",
+    "categoria_emotiva": "Rabbia/Frustrazione",
+    "tags": ["partner", "colleghi", "litigio", "incompreso", "confini", "relazioni", "dire no"],
+    "quando_usarlo": "Dopo discussioni relazionali, frustrazione lavorativa, difficolta' a porre confini o paura di ferire/esplodere.",
+    "passi_pratici": [
+      "Descrivi i fatti osservabili senza accuse ('Quando i messaggi arrivano dopo le 21...' invece di 'Tu non mi rispetti mai').",
+      "Esprimi il tuo vissuto in prima persona ('...mi sento stanco e sotto pressione').",
+      "Specifica il tuo bisogno concreto ('Ho bisogno di staccare la sera per recuperare energie').",
+      "Formula una richiesta chiara e negoziabile ('Possiamo rimandare alla mattina successiva salvo urgenze reali?')."
+    ]
+  },
+  {
+    "id": "deescalation_rabbia_stop",
+    "titolo": "Tecnica STOP per De-escalation della Rabbia",
+    "categoria_emotiva": "Rabbia/Frustrazione",
+    "tags": ["rabbia", "nervosismo", "impulsivita", "reazione", "scatto", "frustrazione"],
+    "quando_usarlo": "Quando la frustrazione sale rapidamente e si rischia di rispondere in modo impulsivo o controproducente.",
+    "passi_pratici": [
+      "S (Stop): ferma l'azione e non inviare il messaggio ne' rispondere immediatamente.",
+      "T (Take a breath): fai 3 respiri lenti allungando l'espirazione per abbassare l'adrenalina.",
+      "O (Observe): nota dove senti la tensione nel corpo (mascella, spalle, stomaco) e quale bisogno si nasconde sotto la rabbia.",
+      "P (Proceed): scegli consapevolmente la risposta piu' utile al tuo obiettivo dopo almeno 60 secondi di pausa."
+    ]
+  },
+  {
+    "id": "igiene_sonno_decompressione",
+    "titolo": "Rituale Serale di Decompressione e Sonno",
+    "categoria_emotiva": "Tristezza/Sconforto",
+    "tags": ["insonnia", "dormire", "sera", "stanchezza", "risvegli", "letto", "riposo"],
+    "quando_usarlo": "Quando la stanchezza mentale si somma a difficolta' ad addormentarsi o risvegli notturni.",
+    "passi_pratici": [
+      "Crea un cuscinetto di 30-45 minuti senza notifiche di lavoro o schermi luminosi prima di coricarti.",
+      "Fai uno 'scarico mentale' su carta scrivendo le 3 cose da fare domani cosi' il cervello non deve tenerle a mente.",
+      "Se dopo 20 minuti a letto resti sveglio e agitato, alzati brevemente in luce soffusa e fai qualcosa di calmo finche' non torna la sonnolenza.",
+      "Mantieni un orario di risveglio regolare anche dopo una notte difficile."
+    ]
+  },
+  {
+    "id": "assaporamento_gratitudine",
+    "titolo": "Savoring e Consolidamento dei Progressi",
+    "categoria_emotiva": "Serenità/Fiducia",
+    "tags": ["progresso", "serenita", "fiducia", "successo", "gratitudine", "benessere", "risorse"],
+    "quando_usarlo": "Quando l'utente condivide un sollievo, un piccolo successo o uno stato di calma da valorizzare e ancorare.",
+    "passi_pratici": [
+      "Soffermati almeno 20-30 secondi sulla sensazione positiva invece di passare subito alla prossima preoccupazione.",
+      "Riconosci il tuo ruolo attivo nel risultato ottenuto ('Quale scelta mia ha reso possibile questo momento?').",
+      "Annota in una frase cosa ha funzionato oggi per poterlo riutilizzare come risorsa nei giorni piu' faticosi."
+    ]
+  }
+]

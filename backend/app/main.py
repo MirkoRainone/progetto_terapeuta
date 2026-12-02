@@ -27,6 +27,7 @@ from app.core.security import (
 )
 from app.database import SessionLocal, engine, get_db
 from app.middleware.security import SecurityHeadersMiddleware
+from app.services.agent_service import esegui_agente_stream_sse
 from app.services.llm_service import costruisci_system_prompt, genera_stream_sse
 from app.services import ml_service
 from app.services.ml_service import (
@@ -438,7 +439,12 @@ async def chat_endpoint(
     )
     messaggi_storico.reverse()
 
-    system_prompt = costruisci_system_prompt(emozione_ita, stato_fisico, in_crisi)
+    system_prompt = costruisci_system_prompt(
+        emozione_ita,
+        stato_fisico,
+        in_crisi,
+        note_cliniche=utente_corrente.note_cliniche or "",
+    )
 
     history_payload = []
     for msg in messaggi_storico:
@@ -457,6 +463,21 @@ async def chat_endpoint(
         caratteri_al_secondo=dati.caratteri_al_secondo,
         modello_usato=provider_effettivo,
     )
+
+    if provider_effettivo == "agent":
+        return StreamingResponse(
+            esegui_agente_stream_sse(
+                avviso_sistema=avviso_sistema,
+                system_prompt=system_prompt,
+                history_payload=history_payload,
+                testo_messaggio=dati.testo_messaggio,
+                meta=meta,
+                groq_api_key=GROQ_API_KEY,
+                groq_model=GROQ_MODEL,
+            ),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     return StreamingResponse(
         genera_stream_sse(

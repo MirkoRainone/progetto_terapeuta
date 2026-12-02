@@ -15,7 +15,8 @@ _tmp_db.close()
 os.environ["DATABASE_URL"] = f"sqlite:///{Path(_tmp_db.name).as_posix()}"
 os.environ["SECRET_KEY"] = "test_secret_key_for_pytest_suite_32bytes"
 
-from app.database import engine  # noqa: E402
+from app import models  # noqa: E402
+from app.database import SessionLocal, engine  # noqa: E402
 from app.main import (  # noqa: E402
     analizza_comportamento_sync,
     analizza_emozione_testo_sync,
@@ -23,6 +24,8 @@ from app.main import (  # noqa: E402
     reset_rate_limiter,
     rileva_crisi_acuta,
 )
+from app.services.agent_service import esegui_tool_agente  # noqa: E402
+from app.services.rag_service import cerca_protocolli_clinici, cerca_sedute_precedenti  # noqa: E402
 
 EMOZIONI_VALIDE = {
     "Affetto/Connessione",
@@ -293,3 +296,138 @@ def test_concurrent_demo_logins_are_independent():
     assert client.get("/sessioni", headers=headers_b).status_code == 200
     assert client.post("/sessioni", json={"titolo": "Seduta B dopo logout A"}, headers=headers_b).status_code == 201
     assert client.get("/crediti", headers=headers_b).status_code == 200
+
+
+def test_rag_clinical_protocols_and_user_isolation():
+    import json
+
+    # 1. Recupero protocolli CBT pertinenti per ansia e respiro
+    protocolli = cerca_protocolli_clinici(
+        query="ho tachicardia e respiro corto prima di un colloquio",
+        emozione="Ansia/Paura",
+        top_k=2,
+    )
+    assert len(protocolli) == 2
+    assert all("titolo" in p and "passi_pratici" in p for p in protocolli)
+
+    # 2. Isolamento multi-tenant su cerca_sedute_precedenti
+    client.post(
+        "/registrazione",
+        json={"nome": "Utente Uno", "email": "rag.uno@example.com", "password": "Password1!"},
+    )
+    client.post(
+        "/registrazione",
+        json={"nome": "Utente Due", "email": "rag.due@example.com", "password": "Password1!"},
+    )
+    with SessionLocal() as db:
+        u1 = db.query(models.Utente).filter(models.Utente.email == "rag.uno@example.com").first()
+        u2 = db.query(models.Utente).filter(models.Utente.email == "rag.due@example.com").first()
+        s1_old = models.Sessione(utente_id=u1.id, titolo="Seduta Passata U1")
+        s1_curr = models.Sessione(utente_id=u1.id, titolo="Seduta Corrente U1")
+        s2_old = models.Sessione(utente_id=u2.id, titolo="Seduta Segreta U2")
+        db.add_all([s1_old, s1_curr, s2_old])
+        db.flush()
+
+        db.add_all([
+            models.Messaggio(
+                sessione_id=s1_old.id,
+                utente_id=u1.id,
+                testo_utente="Soffro di insonnia per le scadenze in ufficio",
+                risposta_ai="Proviamo il rituale di decompressione serale.",
+                stato_fisico="Possibile Ansia/Blocco",
+                probabilita_ansia=0.81,
+                emozione_rilevata="Ansia/Paura",
+                secondi_digitazione=12.0,
+                numero_correzioni=3,
+                caratteri_al_secondo=4.5,
+                modello_usato="agent",
+            ),
+            models.Messaggio(
+                sessione_id=s2_old.id,
+                utente_id=u2.id,
+                testo_utente="Segreto riservato dell'utente due sul lavoro",
+                risposta_ai="Risposta riservata per utente due.",
+                stato_fisico="Regolare",
+                probabilita_ansia=0.2,
+                emozione_rilevata="Tristezza/Sconforto",
+                secondi_digitazione=8.0,
+                numero_correzioni=1,
+                caratteri_al_secondo=6.0,
+                modello_usato="agent",
+            ),
+        ])
+        db.commit()
+
+        risultati_u1 = cerca_sedute_precedenti(
+            db=db,
+            utente_id=u1.id,
+            sessione_corrente_id=s1_curr.id,
+            query="insonnia ufficio scadenze",
+            top_k=5,
+        )
+        assert len(risultati_u1) == 1
+        assert "scadenze in ufficio" in risultati_u1[0]["messaggio_utente"]
+        assert all("utente due" not in json.dumps(r).lower() for r in risultati_u1)
+
+
+def test_agent_tools_execution_and_clinical_notes():
+    import json
+
+    client.post(
+        "/registrazione",
+        json={"nome": "Utente Agente", "email": "agente.test@example.com", "password": "Password1!"},
+    )
+    with SessionLocal() as db:
+        utente = db.query(models.Utente).filter(models.Utente.email == "agente.test@example.com").first()
+        sess = models.Sessione(utente_id=utente.id, titolo="Seduta Agente")
+        db.add(sess)
+        db.flush()
+        utente_id = utente.id
+        sess_id = sess.id
+        db.commit()
+
+    res_prot = json.loads(
+        esegui_tool_agente(
+            "search_clinical_protocols",
+            {"query": "attacco di panico grounding"},
+            utente_id=utente_id,
+            sessione_corrente_id=sess_id,
+            emozione_corrente="Ansia/Paura",
+        )
+    )
+    assert len(res_prot["protocolli"]) >= 1
+
+    res_note = json.loads(
+        esegui_tool_agente(
+            "update_clinical_notes",
+            {"nota_sintetica": "Trigger: riunioni del lunedi mattina; apprezza respirazione 4-7-8."},
+            utente_id=utente_id,
+            sessione_corrente_id=sess_id,
+        )
+    )
+    assert res_note["status"] == "ok"
+
+    with SessionLocal() as db:
+        utente_aggiornato = db.query(models.Utente).filter(models.Utente.id == utente_id).first()
+        assert "riunioni del lunedi mattina" in (utente_aggiornato.note_cliniche or "")
+
+    res_past = json.loads(
+        esegui_tool_agente(
+            "search_past_sessions",
+            {"query": "lavoro"},
+            utente_id=utente_id,
+            sessione_corrente_id=sess_id,
+        )
+    )
+    assert res_past["sedute_precedenti"] == []
+
+    res_trend = json.loads(
+        esegui_tool_agente(
+            "get_emotional_trend",
+            {},
+            utente_id=utente_id,
+            sessione_corrente_id=sess_id,
+        )
+    )
+    assert res_trend["totale_messaggi"] == 0
+    assert res_trend["emozione_prevalente"] == "Nessun dato"

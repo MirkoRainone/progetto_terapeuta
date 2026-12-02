@@ -159,12 +159,17 @@ export default function ChatApp({ token, onLogout }) {
             sender: 'User',
             text: m.testo_utente
           });
+          const toolsUsati =
+            typeof m.modello_usato === 'string' && m.modello_usato.startsWith('agent|')
+              ? m.modello_usato.split('|').slice(1).filter(Boolean)
+              : [];
           formattati.push({
             id: `ai-${m.id}`,
             sender: 'AI',
             text: m.risposta_ai,
             emozione: m.emozione_rilevata,
-            statoFisico: m.stato_fisico
+            statoFisico: m.stato_fisico,
+            toolsUsati
           });
         });
         setMessages(formattati);
@@ -309,6 +314,16 @@ export default function ChatApp({ token, onLogout }) {
                       }
                     : m
                 )
+              );
+            }
+            if (parsed.tool?.label) {
+              setMessages(prev =>
+                prev.map(m => {
+                  if (m.id !== aiId) return m;
+                  const esistenti = m.toolsUsati || [];
+                  if (esistenti.includes(parsed.tool.label)) return m;
+                  return { ...m, toolsUsati: [...esistenti, parsed.tool.label] };
+                })
               );
             }
             if (parsed.token) {
@@ -559,6 +574,38 @@ export default function ChatApp({ token, onLogout }) {
                   fontWeight: '700'
                 }}>
                   Illimitato
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModelloSelezionato('agent')}
+                style={{
+                  padding: '6px 10px',
+                  minHeight: '34px',
+                  borderRadius: '10px',
+                  border: '1px solid',
+                  borderColor: modelloSelezionato === 'agent' ? '#5b4d8a' : '#dce8e0',
+                  backgroundColor: modelloSelezionato === 'agent' ? '#f3f0ff' : '#ffffff',
+                  color: modelloSelezionato === 'agent' ? '#3f3368' : '#5a7067',
+                  fontSize: '12px',
+                  fontWeight: '600',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
+                <span>🧭 Agente RAG</span>
+                <span style={{
+                  padding: '1px 7px',
+                  borderRadius: '999px',
+                  backgroundColor: '#5b4d8a',
+                  color: '#ffffff',
+                  fontSize: '10px',
+                  fontWeight: '700'
+                }}>
+                  RAG + Memoria
                 </span>
               </button>
             </div>

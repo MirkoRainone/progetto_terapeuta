@@ -112,17 +112,24 @@ export default function MessageList({ messages, isLoading, onQuickPrompt }) {
 
             <div className={`message-bubble ${isUser ? 'message-bubble--user' : 'message-bubble--ai'}`}>
               {isTyping ? (
-                <span className="typing-indicator" aria-label="Elaborazione risposta in corso">
-                  <span className="typing-dot" />
-                  <span className="typing-dot" />
-                  <span className="typing-dot" />
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span className="typing-indicator" aria-label="Elaborazione risposta in corso">
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                    <span className="typing-dot" />
+                  </span>
+                  {msg.toolsUsati && msg.toolsUsati.length > 0 && (
+                    <span style={{ fontSize: '12px', color: '#4c3d7a', fontWeight: '600' }}>
+                      🧭 {msg.toolsUsati[msg.toolsUsati.length - 1]}...
+                    </span>
+                  )}
                 </span>
               ) : (
                 msg.text
               )}
             </div>
 
-            {!isUser && (msg.emozione || msg.statoFisico) && (
+            {!isUser && (msg.emozione || msg.statoFisico || (msg.toolsUsati && msg.toolsUsati.length > 0)) && (
               <div style={{
                 display: 'flex',
                 flexWrap: 'wrap',
@@ -156,6 +163,22 @@ export default function MessageList({ messages, isLoading, onQuickPrompt }) {
                     ⌨️ {msg.statoFisico}
                   </span>
                 )}
+                {msg.toolsUsati && msg.toolsUsati.map((toolLabel) => (
+                  <span
+                    key={toolLabel}
+                    style={{
+                      fontSize: '11.5px',
+                      padding: '3px 10px',
+                      borderRadius: '999px',
+                      backgroundColor: '#f3f0ff',
+                      border: '1px solid #dcd5f7',
+                      color: '#4c3d7a',
+                      fontWeight: '600'
+                    }}
+                  >
+                    {toolLabel}
+                  </span>
+                ))}
               </div>
             )}
           </div>

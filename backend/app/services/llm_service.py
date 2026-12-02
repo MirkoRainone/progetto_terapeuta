@@ -9,8 +9,13 @@ from app import models
 from app.database import SessionLocal
 
 
-def costruisci_system_prompt(emozione_ita: str, stato_fisico: str, in_crisi: bool) -> str:
-    """Costruisce il system prompt clinico includendo domain boundaries e guardrail di crisi."""
+def costruisci_system_prompt(
+    emozione_ita: str,
+    stato_fisico: str,
+    in_crisi: bool,
+    note_cliniche: str = "",
+) -> str:
+    """Costruisce il system prompt clinico includendo domain boundaries, memoria clinica e guardrail di crisi."""
     prompt = (
         "Sei Terapeuta AI, un assistente empatico dedicato ESCLUSIVAMENTE al supporto psicologico, emotivo e al benessere personale.\n\n"
         "REGOLA FONDAMENTALE DI DELIMITAZIONE DEL RUOLO:\n"
@@ -22,6 +27,12 @@ def costruisci_system_prompt(emozione_ita: str, stato_fisico: str, in_crisi: boo
         "Calibra il tono mostrando accoglienza e validazione emotiva. Non menzionare i dati tecnici o metriche all'utente. "
         "Rispondi in italiano in modo chiaro, naturale e sintetico (massimo 2-3 brevi paragrafi), chiudendo sempre l'ultima frase con punteggiatura completa."
     )
+
+    if note_cliniche and note_cliniche.strip():
+        prompt += (
+            "\n\nMEMORIA CLINICA PERSISTENTE DELL'UTENTE (usa con naturalezza senza leggere appunti ad alta voce):\n"
+            f"{note_cliniche.strip()}"
+        )
 
     if in_crisi:
         prompt += (

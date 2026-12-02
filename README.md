@@ -31,9 +31,10 @@ Il sistema elabora ogni interazione su tre livelli coordinati:
    ├── 1. Classificatore Comportamentale (Random Forest) -> Stima tensione/esitazione
    ├── 2. Classificatore Emotivo (BERT Italiano) -> 6 macro-categorie emotive
    ├── 3. Guardrail Clinico -> Rilevamento automatico crisi acute (112 / Telefono Amico)
-   └── 4. Router Dual-Model (LLM):
+   └── 4. Router Tri-Modal (LLM & Agentic RAG):
           ├── Tier Prova (3 msg): Llama 3.1 8B LoRA Fine-Tuned (Modal GPU Serverless)
-          └── Tier Illimitato: Qwen 27B (Groq LPU ultra-rapido)
+          ├── Tier Illimitato: Qwen 27B (Groq LPU ultra-rapido)
+          └── Agente Clinico RAG: Tool Calling + Knowledge Base CBT + Memoria Episodica & Note Persistenti
 ```
 
 ---
@@ -69,9 +70,10 @@ Il database include già un account dimostrativo con sessioni storiche e metrich
    - Obiettivo: Rilevare esitazioni prolungate o stati di possibile blocco/ansia durante la scrittura.
 2. **Classificazione Emotiva del Testo (BERT Italiano)**:
    - Modello fine-tuned per mappare il testo in 6 polarità cliniche: *Ansia/Paura, Tristezza/Sconforto, Rabbia/Frustrazione, Vergogna/Senso di Colpa, Serenità/Fiducia, Affetto/Connessione*.
-3. **Router Dual-Model**:
+3. **Router Tri-Modal & Agentic RAG**:
    - **Modal GPU**: Modello Llama 3.1 8B fine-tuned con Unsloth e LoRA, quantizzato in formato GGUF e servito in streaming.
    - **Groq LPU**: Modello Qwen 27B (`qwen/qwen3.8-27b`) per risposte ad altissima velocità e disponibilità continua.
+   - **Agente Clinico (Agentic RAG)**: Orchestratore con native Tool Calling (max 3 step) e retrieval TF-IDF multi-tenant che consulta una Knowledge Base CBT strutturata (`protocolli_clinici.json`), ricerca sedute passate dell'utente (`search_past_sessions`), aggiorna le note cliniche persistenti (`update_clinical_notes`) e legge i trend emotivi (`get_emotional_trend`), mostrando i badge live dei tool usati in chat.
 4. **Guardrail di Sicurezza e Delimitazione del Dominio**:
    - **Rilevamento Crisi Acute**: Intercettazione automatica di intenti autolesivi o di emergenza con deviazione immediata verso i contatti di soccorso (112 e Telefono Amico).
    - **Domain Boundaries**: Rifiuto empatico e professionale delle richieste off-topic (botanica, codice, nozionismo enciclopedico) per preservare l'integrità e l'autorevolezza del ruolo terapeutico.
