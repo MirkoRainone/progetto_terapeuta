@@ -1,4 +1,4 @@
-"""Servizio di orchestrazione LLM dual-model (Groq LPU / Modal GPU) e streaming SSE."""
+"""Servizio di orchestrazione LLM multi-provider (Gemini 2.5 Flash / Modal GPU / Groq fallback) e streaming SSE."""
 
 import json
 from typing import AsyncGenerator, Dict, List
@@ -7,6 +7,9 @@ import httpx
 
 from app import models
 from app.database import SessionLocal
+
+GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
 def costruisci_system_prompt(
@@ -54,6 +57,8 @@ async def genera_stream_sse(
     groq_api_key: str,
     groq_model: str,
     modal_endpoint_url: str,
+    gemini_api_key: str = "",
+    gemini_model: str = "gemini-2.5-flash",
 ) -> AsyncGenerator[str, None]:
     """Genera lo streaming SSE inviando prima i metadati ML e poi i token del modello LLM."""
     tokens: List[str] = []
@@ -74,19 +79,34 @@ async def genera_stream_sse(
         yield f"data: {json.dumps({'token': avviso_sistema})}\n\n"
 
     try:
-        if provider_effettivo == "groq":
-            if not groq_api_key:
-                fallback = "Nota: GROQ_API_KEY non è configurata nel file .env per usare Qwen 27B."
+        if provider_effettivo in ("gemini", "groq"):
+            if gemini_api_key:
+                target_url = GEMINI_CHAT_URL
+                target_key = gemini_api_key
+                target_model = gemini_model
+            elif groq_api_key:
+                target_url = GROQ_CHAT_URL
+                target_key = groq_api_key
+                target_model = groq_model
+            else:
+                target_url = ""
+                target_key = ""
+                target_model = ""
+
+            if not target_key:
+                fallback = (
+                    "Nota: GEMINI_API_KEY non è configurata nelle variabili d'ambiente per usare Gemini 2.5 Flash."
+                )
                 tokens.append(fallback)
                 yield f"data: {json.dumps({'token': fallback})}\n\n"
             else:
-                groq_messages = [{"role": "system", "content": system_prompt}]
-                groq_messages.extend(history_payload)
-                groq_messages.append({"role": "user", "content": testo_messaggio})
+                chat_messages = [{"role": "system", "content": system_prompt}]
+                chat_messages.extend(history_payload)
+                chat_messages.append({"role": "user", "content": testo_messaggio})
 
-                groq_payload = {
-                    "model": groq_model,
-                    "messages": groq_messages,
+                llm_payload = {
+                    "model": target_model,
+                    "messages": chat_messages,
                     "temperature": 0.7,
                     "max_tokens": 4096,
                     "stream": True,
@@ -96,12 +116,12 @@ async def genera_stream_sse(
                 async with httpx.AsyncClient(timeout=timeout) as client:
                     async with client.stream(
                         "POST",
-                        "https://api.groq.com/openai/v1/chat/completions",
+                        target_url,
                         headers={
-                            "Authorization": f"Bearer {groq_api_key}",
+                            "Authorization": f"Bearer {target_key}",
                             "Content-Type": "application/json",
                         },
-                        json=groq_payload,
+                        json=llm_payload,
                     ) as r:
                         r.raise_for_status()
                         async for line in r.aiter_lines():

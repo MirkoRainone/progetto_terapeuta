@@ -23,9 +23,10 @@ export default function ChatApp({ token, onLogout }) {
     crediti_modal_totali: 3,
     crediti_modal_usati: 0,
     crediti_modal_rimasti: 3,
+    gemini_configurato: true,
     groq_configurato: true,
     modal_configurato: true,
-    groq_model_name: 'Qwen 27B'
+    groq_model_name: 'gemini-2.5-flash'
   });
 
   // 1. Carica lo stato dei crediti per l'utente
@@ -42,7 +43,7 @@ export default function ChatApp({ token, onLogout }) {
         const data = await res.json();
         setCrediti(data);
         if (data.crediti_modal_rimasti <= 0) {
-          setModelloSelezionato('groq');
+          setModelloSelezionato(prev => (prev === 'agent' ? 'agent' : 'gemini'));
         }
       }
     } catch (err) {
@@ -547,15 +548,15 @@ export default function ChatApp({ token, onLogout }) {
 
               <button
                 type="button"
-                onClick={() => setModelloSelezionato('groq')}
+                onClick={() => setModelloSelezionato('gemini')}
                 style={{
                   padding: '6px 10px',
                   minHeight: '34px',
                   borderRadius: '10px',
                   border: '1px solid',
-                  borderColor: modelloSelezionato === 'groq' ? '#2c6b74' : '#dce8e0',
-                  backgroundColor: modelloSelezionato === 'groq' ? '#e4f1f6' : '#ffffff',
-                  color: modelloSelezionato === 'groq' ? '#1e4e56' : '#5a7067',
+                  borderColor: modelloSelezionato === 'gemini' ? '#2c6b74' : '#dce8e0',
+                  backgroundColor: modelloSelezionato === 'gemini' ? '#e4f1f6' : '#ffffff',
+                  color: modelloSelezionato === 'gemini' ? '#1e4e56' : '#5a7067',
                   fontSize: '12px',
                   fontWeight: '600',
                   cursor: 'pointer',
@@ -564,7 +565,7 @@ export default function ChatApp({ token, onLogout }) {
                   gap: '6px'
                 }}
               >
-                <span>⚡ Qwen 27B</span>
+                <span>✨ Gemini 2.5 Flash</span>
                 <span style={{
                   padding: '1px 7px',
                   borderRadius: '999px',

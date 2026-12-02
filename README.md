@@ -33,8 +33,8 @@ Il sistema elabora ogni interazione su tre livelli coordinati:
    ├── 3. Guardrail Clinico -> Rilevamento automatico crisi acute (112 / Telefono Amico)
    └── 4. Router Tri-Modal (LLM & Agentic RAG):
           ├── Tier Prova (3 msg): Llama 3.1 8B LoRA Fine-Tuned (Modal GPU Serverless)
-          ├── Tier Illimitato: Qwen 27B (Groq LPU ultra-rapido)
-          └── Agente Clinico RAG: Tool Calling + Knowledge Base CBT + Memoria Episodica & Note Persistenti
+          ├── Tier Illimitato: Google Gemini 2.5 Flash (Google AI Studio)
+          └── Agente Clinico RAG: Tool Calling su Gemini 2.5 Flash + Knowledge Base CBT + Memoria Episodica & Note Persistenti
 ```
 
 ---
@@ -72,7 +72,7 @@ Il database include già un account dimostrativo con sessioni storiche e metrich
    - Modello fine-tuned per mappare il testo in 6 polarità cliniche: *Ansia/Paura, Tristezza/Sconforto, Rabbia/Frustrazione, Vergogna/Senso di Colpa, Serenità/Fiducia, Affetto/Connessione*.
 3. **Router Tri-Modal & Agentic RAG**:
    - **Modal GPU**: Modello Llama 3.1 8B fine-tuned con Unsloth e LoRA, quantizzato in formato GGUF e servito in streaming.
-   - **Groq LPU**: Modello Qwen 27B (`qwen/qwen3.8-27b`) per risposte ad altissima velocità e disponibilità continua.
+   - **Google Gemini 2.5 Flash**: Modello principale (`gemini-2.5-flash`) tramite Google AI Studio per conversazioni in italiano naturale, bassa latenza e aderenza clinica.
    - **Agente Clinico (Agentic RAG)**: Orchestratore con native Tool Calling (max 3 step) e retrieval TF-IDF multi-tenant che consulta una Knowledge Base CBT strutturata (`protocolli_clinici.json`), ricerca sedute passate dell'utente (`search_past_sessions`), aggiorna le note cliniche persistenti (`update_clinical_notes`) e legge i trend emotivi (`get_emotional_trend`), mostrando i badge live dei tool usati in chat.
 4. **Guardrail di Sicurezza e Delimitazione del Dominio**:
    - **Rilevamento Crisi Acute**: Intercettazione automatica di intenti autolesivi o di emergenza con deviazione immediata verso i contatti di soccorso (112 e Telefono Amico).
@@ -114,7 +114,7 @@ L'applicazione implementa diversi livelli di protezione:
 | **Guardrail Clinici** | Rilevamento automatico di intenti autolesivi con deviazione verso contatti di emergenza (112, Telefono Amico). |
 | **Domain Boundaries** | Rifiuto empatico delle richieste off-topic per preservare l'integrità del ruolo terapeutico. |
 | **Scansione Docker (CI)** | Il workflow GitHub Actions include **Trivy** per individuare vulnerabilità CRITICAL e HIGH nell'immagine Docker ad ogni push. |
-| **Gestione Segreti** | Variabili sensibili (`DATABASE_URL`, `GROQ_API_KEY`, `SECRET_KEY`) gestite esclusivamente tramite variabili d'ambiente del provider cloud, mai committate nel repository. |
+| **Gestione Segreti** | Variabili sensibili (`DATABASE_URL`, `GEMINI_API_KEY`, `SECRET_KEY`) gestite esclusivamente tramite variabili d'ambiente del provider cloud, mai committate nel repository. |
 
 ---
 

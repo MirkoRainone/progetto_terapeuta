@@ -1,4 +1,4 @@
-"""Mini Agent Harness clinico (Agentic RAG) con tool calling nativo su Groq e fallback deterministico."""
+"""Mini Agent Harness clinico (Agentic RAG) su Gemini 2.5 Flash (con fallback Groq) e tool calling nativo."""
 
 import asyncio
 from datetime import datetime
@@ -13,6 +13,8 @@ from app import models
 from app.database import SessionLocal
 from app.services.rag_service import cerca_protocolli_clinici, cerca_sedute_precedenti
 
+GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_AGENT_STEPS = 3
 
 TOOL_BADGE_LABELS: Dict[str, str] = {
@@ -220,6 +222,8 @@ async def esegui_agente_stream_sse(
     meta: Dict,
     groq_api_key: str,
     groq_model: str,
+    gemini_api_key: str = "",
+    gemini_model: str = "gemini-2.5-flash",
 ) -> AsyncGenerator[str, None]:
     """Orchestra il loop dell'Agente Clinico (RAG + Memoria + Tool Calling) e invia SSE al frontend."""
     tokens: List[str] = []
@@ -240,8 +244,21 @@ async def esegui_agente_stream_sse(
         tokens.append(avviso_sistema)
         yield f"data: {json.dumps({'token': avviso_sistema})}\n\n"
 
-    if not groq_api_key:
-        fallback = "Nota: GROQ_API_KEY non è configurata per eseguire la modalità Agente Clinico."
+    if gemini_api_key:
+        target_url = GEMINI_CHAT_URL
+        target_key = gemini_api_key
+        target_model = gemini_model
+    elif groq_api_key:
+        target_url = GROQ_CHAT_URL
+        target_key = groq_api_key
+        target_model = groq_model
+    else:
+        target_url = ""
+        target_key = ""
+        target_model = ""
+
+    if not target_key:
+        fallback = "Nota: GEMINI_API_KEY non è configurata per eseguire la modalità Agente Clinico."
         tokens.append(fallback)
         yield f"data: {json.dumps({'token': fallback})}\n\n"
         yield "data: [DONE]\n\n"
@@ -269,7 +286,7 @@ async def esegui_agente_stream_sse(
     sessione_id = int(meta["sessione_id"])
     emozione_corrente = str(meta.get("emozione_rilevata", "") or "")
     headers = {
-        "Authorization": f"Bearer {groq_api_key}",
+        "Authorization": f"Bearer {target_key}",
         "Content-Type": "application/json",
     }
 
@@ -281,7 +298,7 @@ async def esegui_agente_stream_sse(
         async with httpx.AsyncClient(timeout=timeout) as client:
             for _step in range(MAX_AGENT_STEPS):
                 payload = {
-                    "model": groq_model,
+                    "model": target_model,
                     "messages": agent_messages,
                     "tools": AGENT_TOOLS,
                     "tool_choice": "auto",
@@ -291,13 +308,13 @@ async def esegui_agente_stream_sse(
                 }
                 try:
                     resp = await client.post(
-                        "https://api.groq.com/openai/v1/chat/completions",
+                        target_url,
                         headers=headers,
                         json=payload,
                     )
                     resp.raise_for_status()
                 except httpx.HTTPStatusError as http_err:
-                    # Alcuni modelli su Groq possono restituire 400 (es. tool_use_failed): fallback RAG deterministico
+                    # Fallback RAG deterministico se il provider restituisce 400 sul tool calling
                     if http_err.response.status_code == 400:
                         protocolli_fb = cerca_protocolli_clinici(
                             query=testo_messaggio, emozione=emozione_corrente, top_k=1
@@ -320,13 +337,19 @@ async def esegui_agente_stream_sse(
                 tool_calls = message.get("tool_calls") or []
 
                 if tool_calls:
-                    agent_messages.append(
-                        {
-                            "role": "assistant",
-                            "content": message.get("content") or "",
-                            "tool_calls": tool_calls,
-                        }
-                    )
+                    # Preserva integralmente extra_content / thought_signature richiesti da Gemini 2.5
+                    assistant_msg = dict(message)
+                    assistant_msg["role"] = "assistant"
+                    if assistant_msg.get("content") is None:
+                        assistant_msg["content"] = ""
+
+                    for tc in tool_calls:
+                        fn = tc.get("function", {})
+                        nome_tool = fn.get("name", "")
+                        if not tc.get("id"):
+                            tc["id"] = f"call_{nome_tool}"
+
+                    agent_messages.append(assistant_msg)
 
                     for tc in tool_calls:
                         fn = tc.get("function", {})
@@ -355,7 +378,7 @@ async def esegui_agente_stream_sse(
                         agent_messages.append(
                             {
                                 "role": "tool",
-                                "tool_call_id": tc.get("id", ""),
+                                "tool_call_id": tc.get("id", f"call_{nome_tool}"),
                                 "name": nome_tool,
                                 "content": tool_result,
                             }
@@ -380,7 +403,7 @@ async def esegui_agente_stream_sse(
                 final_messages.extend(agent_messages[1:])
 
                 stream_payload = {
-                    "model": groq_model,
+                    "model": target_model,
                     "messages": final_messages,
                     "temperature": 0.7,
                     "max_tokens": 4096,
@@ -388,7 +411,7 @@ async def esegui_agente_stream_sse(
                 }
                 async with client.stream(
                     "POST",
-                    "https://api.groq.com/openai/v1/chat/completions",
+                    target_url,
                     headers=headers,
                     json=stream_payload,
                 ) as r:

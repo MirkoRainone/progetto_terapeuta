@@ -107,6 +107,7 @@ class StatoCreditiResponse(BaseModel):
     crediti_modal_totali: int = 3
     crediti_modal_usati: int
     crediti_modal_rimasti: int
+    gemini_configurato: bool = False
     groq_configurato: bool
     modal_configurato: bool
     groq_model_name: str

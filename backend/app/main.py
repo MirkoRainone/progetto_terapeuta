@@ -43,6 +43,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 MODAL_ENDPOINT_URL = os.getenv("MODAL_ENDPOINT_URL", "")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b")
 
@@ -111,6 +113,7 @@ def health_check():
             else ("nlp_tfidf" if ml_service.modello_nlp_fallback is not None else "none")
         ),
         "modal_endpoint_configurato": bool(MODAL_ENDPOINT_URL),
+        "gemini_configurato": bool(GEMINI_API_KEY),
     }
 
 
@@ -372,9 +375,10 @@ def leggi_stato_crediti(
         "crediti_modal_totali": 3,
         "crediti_modal_usati": crediti_usati,
         "crediti_modal_rimasti": crediti_rimasti,
-        "groq_configurato": bool(GROQ_API_KEY),
+        "gemini_configurato": bool(GEMINI_API_KEY),
+        "groq_configurato": bool(GEMINI_API_KEY or GROQ_API_KEY),
         "modal_configurato": bool(MODAL_ENDPOINT_URL),
-        "groq_model_name": GROQ_MODEL,
+        "groq_model_name": GEMINI_MODEL if GEMINI_API_KEY else GROQ_MODEL,
     }
 
 
@@ -404,16 +408,18 @@ async def chat_endpoint(
     crediti_rimasti = max(0, 3 - crediti_usati)
 
     richiesto = (dati.modello_richiesto or "modal").lower()
+    if richiesto == "groq":
+        richiesto = "gemini"
     provider_effettivo = richiesto
     avviso_sistema = ""
 
     if richiesto == "modal":
         if crediti_rimasti <= 0:
-            provider_effettivo = "groq"
-            avviso_sistema = "[Nota: Hai utilizzato i 3 messaggi gratuiti del modello Fine-Tuned. Risposta generata con Qwen 27B tramite Groq]\n\n"
-        elif not MODAL_ENDPOINT_URL and GROQ_API_KEY:
-            provider_effettivo = "groq"
-            avviso_sistema = "[Nota: Endpoint GPU Modal non configurato. Risposta generata con Qwen 27B tramite Groq]\n\n"
+            provider_effettivo = "gemini"
+            avviso_sistema = "[Nota: Hai utilizzato i 3 messaggi gratuiti del modello Fine-Tuned. Risposta generata con Gemini 2.5 Flash]\n\n"
+        elif not MODAL_ENDPOINT_URL and (GEMINI_API_KEY or GROQ_API_KEY):
+            provider_effettivo = "gemini"
+            avviso_sistema = "[Nota: Endpoint GPU Modal non configurato. Risposta generata con Gemini 2.5 Flash]\n\n"
 
     # Esecuzione modelli ML locali su thread separati
     stato_fisico, probabilita_ansia = await asyncio.to_thread(
@@ -474,6 +480,8 @@ async def chat_endpoint(
                 meta=meta,
                 groq_api_key=GROQ_API_KEY,
                 groq_model=GROQ_MODEL,
+                gemini_api_key=GEMINI_API_KEY,
+                gemini_model=GEMINI_MODEL,
             ),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
@@ -490,6 +498,8 @@ async def chat_endpoint(
             groq_api_key=GROQ_API_KEY,
             groq_model=GROQ_MODEL,
             modal_endpoint_url=MODAL_ENDPOINT_URL,
+            gemini_api_key=GEMINI_API_KEY,
+            gemini_model=GEMINI_MODEL,
         ),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
