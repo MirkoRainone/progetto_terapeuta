@@ -144,10 +144,10 @@ def prepara_nlp_fallback_cache() -> bool:
     return True
 
 
-if _has_bert_weights and not os.getenv("RENDER"):
-    _carica_modelli_sync()
-else:
+if os.getenv("RENDER"):
     threading.Thread(target=_carica_modelli_sync, daemon=True).start()
+else:
+    _carica_modelli_sync()
 
 
 def analizza_comportamento_sync(secondi: float, correzioni: int, cps: float) -> Tuple[str, float]:

@@ -51,7 +51,7 @@ jobs:
 
       - name: Verify Python Syntax
         run: |
-          python -m py_compile backend/app/main.py backend/app/models.py backend/app/schemas.py backend/app/database.py backend/app/core/security.py backend/app/services/ml_service.py backend/app/services/llm_service.py backend/app/middleware/security.py
+          python -m py_compile backend/app/main.py backend/app/models.py backend/app/schemas.py backend/app/database.py backend/app/core/security.py backend/app/services/ml_service.py backend/app/services/llm_service.py backend/app/services/agent_service.py backend/app/services/rag_service.py backend/app/middleware/security.py
 
       - name: Run Automated Backend Tests (Pytest)
         run: |

@@ -24,6 +24,7 @@ from app.main import (  # noqa: E402
     reset_rate_limiter,
     rileva_crisi_acuta,
 )
+from app.services import ml_service  # noqa: E402
 from app.services.agent_service import esegui_tool_agente  # noqa: E402
 from app.services.rag_service import cerca_protocolli_clinici, cerca_sedute_precedenti  # noqa: E402
 
@@ -58,6 +59,7 @@ client = TestClient(app)
 
 
 def test_health_check_and_security_headers():
+    assert ml_service.attendi_modelli(timeout=30.0) is True
     res = client.get("/health")
     assert res.status_code == 200
     body = res.json()
