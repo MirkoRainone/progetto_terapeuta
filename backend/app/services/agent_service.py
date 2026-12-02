@@ -11,10 +11,9 @@ from sqlalchemy import func
 
 from app import models
 from app.database import SessionLocal
+from app.services.llm_service import RETRYABLE_STATUS_CODES, costruisci_candidati_llm
 from app.services.rag_service import cerca_protocolli_clinici, cerca_sedute_precedenti
 
-GEMINI_CHAT_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_AGENT_STEPS = 3
 
 TOOL_BADGE_LABELS: Dict[str, str] = {
@@ -244,20 +243,14 @@ async def esegui_agente_stream_sse(
         tokens.append(avviso_sistema)
         yield f"data: {json.dumps({'token': avviso_sistema})}\n\n"
 
-    if gemini_api_key:
-        target_url = GEMINI_CHAT_URL
-        target_key = gemini_api_key
-        target_model = gemini_model
-    elif groq_api_key:
-        target_url = GROQ_CHAT_URL
-        target_key = groq_api_key
-        target_model = groq_model
-    else:
-        target_url = ""
-        target_key = ""
-        target_model = ""
+    candidati = costruisci_candidati_llm(
+        gemini_api_key=gemini_api_key,
+        gemini_model=gemini_model,
+        groq_api_key=groq_api_key,
+        groq_model=groq_model,
+    )
 
-    if not target_key:
+    if not candidati:
         fallback = "Nota: GEMINI_API_KEY non è configurata per eseguire la modalità Agente Clinico."
         tokens.append(fallback)
         yield f"data: {json.dumps({'token': fallback})}\n\n"
@@ -285,18 +278,21 @@ async def esegui_agente_stream_sse(
     utente_id = int(meta["utente_id"])
     sessione_id = int(meta["sessione_id"])
     emozione_corrente = str(meta.get("emozione_rilevata", "") or "")
-    headers = {
-        "Authorization": f"Bearer {target_key}",
-        "Content-Type": "application/json",
-    }
 
     needs_final_stream = True
     fallback_rag_note = ""
+    cand_idx = 0
 
     try:
         timeout = httpx.Timeout(60.0, connect=15.0)
         async with httpx.AsyncClient(timeout=timeout) as client:
-            for _step in range(MAX_AGENT_STEPS):
+            step = 0
+            while step < MAX_AGENT_STEPS:
+                target_url, target_key, target_model = candidati[cand_idx]
+                headers = {
+                    "Authorization": f"Bearer {target_key}",
+                    "Content-Type": "application/json",
+                }
                 payload = {
                     "model": target_model,
                     "messages": agent_messages,
@@ -318,6 +314,12 @@ async def esegui_agente_stream_sse(
                     print(
                         f"Errore HTTP Agente step (model={target_model}, status={http_err.response.status_code}): {err_body}"
                     )
+                    if http_err.response.status_code in RETRYABLE_STATUS_CODES and cand_idx + 1 < len(candidati):
+                        print(
+                            f"Fallback automatico Agente step: {target_model} -> {candidati[cand_idx + 1][2]} (HTTP {http_err.response.status_code})"
+                        )
+                        cand_idx += 1
+                        continue
                     # Fallback RAG deterministico se il provider restituisce 400 sul tool calling
                     if http_err.response.status_code == 400:
                         protocolli_fb = cerca_protocolli_clinici(
@@ -387,6 +389,7 @@ async def esegui_agente_stream_sse(
                                 "content": tool_result,
                             }
                         )
+                    step += 1
                     continue
 
                 contenuto_diretto = _pulisci_output_ragionamento(message.get("content") or "")
@@ -407,39 +410,52 @@ async def esegui_agente_stream_sse(
                 final_messages.extend(agent_messages[1:])
 
                 stream_payload = {
-                    "model": target_model,
+                    "model": "",
                     "messages": final_messages,
                     "temperature": 0.7,
                     "max_tokens": 4096,
                     "stream": True,
                 }
-                async with client.stream(
-                    "POST",
-                    target_url,
-                    headers=headers,
-                    json=stream_payload,
-                ) as r:
-                    if r.status_code >= 400:
-                        err_body = (await r.aread()).decode("utf-8", errors="ignore")[:500]
-                        print(
-                            f"Errore HTTP Agente stream (model={target_model}, status={r.status_code}): {err_body}"
-                        )
-                    r.raise_for_status()
-                    async for line in r.aiter_lines():
-                        if not line.startswith("data:"):
-                            continue
-                        line_data = line[5:].strip()
-                        if not line_data:
-                            continue
-                        if line_data == "[DONE]":
-                            break
-                        chunk = json.loads(line_data)
-                        choices = chunk.get("choices") or []
-                        delta = choices[0].get("delta", {}).get("content") if choices else None
-                        if delta:
-                            tokens.append(delta)
-                            yield f"data: {json.dumps({'token': delta})}\n\n"
-                    chiamata_riuscita = True
+                for idx in range(cand_idx, len(candidati)):
+                    target_url, target_key, target_model = candidati[idx]
+                    headers = {
+                        "Authorization": f"Bearer {target_key}",
+                        "Content-Type": "application/json",
+                    }
+                    stream_payload["model"] = target_model
+                    async with client.stream(
+                        "POST",
+                        target_url,
+                        headers=headers,
+                        json=stream_payload,
+                    ) as r:
+                        if r.status_code >= 400:
+                            err_body = (await r.aread()).decode("utf-8", errors="ignore")[:500]
+                            print(
+                                f"Errore HTTP Agente stream (model={target_model}, status={r.status_code}): {err_body}"
+                            )
+                            if r.status_code in RETRYABLE_STATUS_CODES and idx + 1 < len(candidati):
+                                print(
+                                    f"Fallback automatico Agente stream: {target_model} -> {candidati[idx + 1][2]} (HTTP {r.status_code})"
+                                )
+                                continue
+                        r.raise_for_status()
+                        async for line in r.aiter_lines():
+                            if not line.startswith("data:"):
+                                continue
+                            line_data = line[5:].strip()
+                            if not line_data:
+                                continue
+                            if line_data == "[DONE]":
+                                break
+                            chunk = json.loads(line_data)
+                            choices = chunk.get("choices") or []
+                            delta = choices[0].get("delta", {}).get("content") if choices else None
+                            if delta:
+                                tokens.append(delta)
+                                yield f"data: {json.dumps({'token': delta})}\n\n"
+                        chiamata_riuscita = True
+                        break
 
     except Exception as e:
         print(f"Errore Agente Clinico RAG: {e}")

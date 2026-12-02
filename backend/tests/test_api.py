@@ -431,3 +431,21 @@ def test_agent_tools_execution_and_clinical_notes():
     )
     assert res_trend["totale_messaggi"] == 0
     assert res_trend["emozione_prevalente"] == "Nessun dato"
+
+
+def test_llm_fallback_candidates_order():
+    from app.services.llm_service import costruisci_candidati_llm
+
+    candidati = costruisci_candidati_llm(
+        gemini_api_key="gk",
+        gemini_model="gemini-3.8-flash",
+        groq_api_key="qk",
+        groq_model="qwen/qwen3.8-27b",
+    )
+    assert [modello for _, _, modello in candidati] == [
+        "gemini-3.8-flash",
+        "gemini-3.6-flash",
+        "gemini-3.5-flash-lite",
+        "qwen/qwen3.8-27b",
+    ]
+    assert costruisci_candidati_llm("", "gemini-3.8-flash", "", "qwen/qwen3.8-27b") == []
