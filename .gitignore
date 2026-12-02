@@ -21,6 +21,7 @@ backend/.env
 # Heavy Machine Learning weights (avoid pushing >100MB files to GitHub)
 *.safetensors
 backend/modello_bert_classifier/model.safetensors
+backend/modello_bert_classifier/modello_nlp_fallback.pkl
 *.bin
 *.pt
 *.pth

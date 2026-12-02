@@ -1,13 +1,13 @@
-name: Keep Backend Warm
+name: Keep Supabase DB Alive
 
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '0 8 * * *'
   workflow_dispatch:
 
 jobs:
   ping-render:
-    name: Ping Render & Supabase Keep-Alive
+    name: Daily Ping Render & Supabase Keep-Alive
     runs-on: ubuntu-latest
     steps:
       - name: Send GET request to /health

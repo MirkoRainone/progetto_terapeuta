@@ -28,13 +28,10 @@ from app.core.security import (
 from app.database import SessionLocal, engine, get_db
 from app.middleware.security import SecurityHeadersMiddleware
 from app.services.llm_service import costruisci_system_prompt, genera_stream_sse
+from app.services import ml_service
 from app.services.ml_service import (
     analizza_comportamento_sync,
     analizza_emozione_testo_sync,
-    bert_o_nlp_attivo,
-    modello_bert,
-    modello_nlp_fallback,
-    modello_rf,
     rileva_crisi_acuta,
 )
 
@@ -104,12 +101,13 @@ def health_check():
     return {
         "status": "online",
         "database": db_status,
-        "random_forest_attivo": modello_rf is not None,
-        "bert_attivo": bert_o_nlp_attivo,
+        "random_forest_attivo": ml_service.modello_rf is not None,
+        "bert_attivo": ml_service.bert_o_nlp_attivo,
+        "modelli_in_caricamento": not ml_service.modelli_pronti(),
         "classificatore_emotivo_tipo": (
             "bert"
-            if modello_bert is not None
-            else ("nlp_tfidf" if modello_nlp_fallback is not None else "none")
+            if ml_service.modello_bert is not None
+            else ("nlp_tfidf" if ml_service.modello_nlp_fallback is not None else "none")
         ),
         "modal_endpoint_configurato": bool(MODAL_ENDPOINT_URL),
     }
